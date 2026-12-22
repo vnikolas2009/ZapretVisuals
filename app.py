@@ -5,20 +5,61 @@ import psutil
 import webview
 
 APP_DIR = Path(sys.executable if getattr(sys, "frozen", False) else __file__).resolve().parent
+APPDATA_DIR = Path(os.environ.get("APPDATA", str(Path.home() / "AppData" / "Roaming"))) / "ZapretVisuals"
+ROOT_CONFIG = APPDATA_DIR / "root.txt"
+
+
+def root_errors(path):
+    path = Path(path)
+    errors = []
+    service_file = path / "service.bat"
+    if not service_file.is_file():
+        errors.append(f"Не найден файл: {service_file}")
+    strategies = list(path.glob("general*.bat")) if path.is_dir() else []
+    if not strategies:
+        errors.append(f"Не найден ни один файл general*.bat в папке: {path}")
+    winws = path / "bin" / "winws2.exe"
+    if not winws.is_file():
+        errors.append(f"Не найден файл: {winws}")
+    return errors
+
 
 def find_root():
-    # The EXE may be extracted into ZapretVisuals/ inside the original Zapret folder.
+    try:
+        configured = Path(ROOT_CONFIG.read_text("utf-8").strip())
+        if configured.is_dir() and not root_errors(configured):
+            return configured
+    except (OSError, ValueError):
+        pass
     candidates = [APP_DIR, *list(APP_DIR.parents)[:6]]
     for candidate in candidates:
-        if (candidate / "service.bat").is_file() and any(candidate.glob("general*.bat")):
+        if not root_errors(candidate):
             return candidate
-    # Running app.py directly from the repository root.
-    if any(APP_DIR.glob("general*.bat")):
-        return APP_DIR
     return APP_DIR
 
+
+def ensure_user_lists(root):
+    errors = root_errors(root)
+    if errors:
+        return errors
+    lists_dir = Path(root) / "lists"
+    lists_dir.mkdir(parents=True, exist_ok=True)
+    defaults = {
+        "ipset-exclude-user.txt": "203.0.113.113/32\n",
+        "list-general-user.txt": "# Never leave this file empty\ndomain.example.abc\n",
+        "list-exclude-user.txt": "domain.example.abc\n",
+    }
+    for name, content in defaults.items():
+        path = lists_dir / name
+        if not path.exists():
+            path.write_text(content, encoding="utf-8")
+    return []
+
+
 ROOT = find_root()
-ROOT_OK = (ROOT / "service.bat").is_file() and any(ROOT.glob("general*.bat"))
+ROOT_OK = not root_errors(ROOT)
+if ROOT_OK:
+    ensure_user_lists(ROOT)
 UI = Path(getattr(sys, "_MEIPASS", APP_DIR)) / "ui.html"
 CONF = ROOT / "gui.json"
 NOWIN = 0x08000000
@@ -149,17 +190,41 @@ class Api:
             run(f"taskkill /F /T /PID {self._proc.pid}")
 
     def state(self):
-        names = sorted((p.name for p in ROOT.glob("general*.bat")), key=lambda n: (len(n), n))
+        errors = root_errors(ROOT)
+        root_ok = not errors
+        names = sorted((p.name for p in ROOT.glob("general*.bat")), key=lambda n: (len(n), n)) if root_ok else []
         try:
             conf = json.loads(CONF.read_text("utf-8"))
         except (OSError, ValueError):
             conf = {}
-        lists = sorted(p.name for p in (ROOT / "lists").glob("*.txt"))
+        lists_dir = ROOT / "lists"
+        lists = sorted(p.name for p in lists_dir.glob("*.txt")) if lists_dir.is_dir() else []
         running = b"winws" in run("tasklist").lower()
         return {"strategies": names, "lists": lists, "running": running, "conf": conf,
-                "root": str(ROOT), "root_ok": ROOT_OK,
-                "bin_ok": (ROOT / "bin").is_dir(),
+                "root": str(ROOT), "root_ok": root_ok, "root_error": "\n".join(errors),
+                "bin_ok": (ROOT / "bin" / "winws2.exe").is_file(),
                 "admin": self.is_admin()}
+
+    def choose_root(self):
+        global ROOT, ROOT_OK, CONF
+        if not webview.windows:
+            raise RuntimeError("Окно приложения ещё не готово. Повторите попытку.")
+        selected = webview.windows[0].create_file_dialog(
+            webview.FOLDER_DIALOG, directory=str(ROOT) if ROOT.is_dir() else str(APP_DIR)
+        )
+        if not selected:
+            return {"cancelled": True}
+        candidate = Path(selected[0]).resolve()
+        errors = root_errors(candidate)
+        if errors:
+            raise ValueError("Выбрана неправильная папка Zapret:\n" + "\n".join(errors))
+        APPDATA_DIR.mkdir(parents=True, exist_ok=True)
+        ROOT_CONFIG.write_text(str(candidate), encoding="utf-8")
+        ensure_user_lists(candidate)
+        ROOT = candidate
+        ROOT_OK = True
+        CONF = ROOT / "gui.json"
+        return self.state()
 
     @staticmethod
     def is_admin():
@@ -176,29 +241,65 @@ class Api:
         for exe in ("winws.exe", "winws2.exe"):
             run(f"taskkill /F /IM {exe}")
 
+    @staticmethod
+    def service_is_running():
+        output = run("sc query zapret").decode("utf-8", "replace")
+        return bool(re.search(r"STATE\s*:\s*\d+\s+RUNNING", output, re.I))
+
+    @staticmethod
+    def winws2_process():
+        for process in psutil.process_iter(["name"]):
+            try:
+                if (process.info.get("name") or "").lower() == "winws2.exe" and process.is_running():
+                    return process
+            except (psutil.NoSuchProcess, psutil.AccessDenied, psutil.ZombieProcess):
+                continue
+        return None
+
     def start(self, name):
         state = self.state()
         if not state["root_ok"]:
-            raise RuntimeError(f"Не найдена папка Zapret. Ожидаются service.bat и general*.bat. Текущий путь: {ROOT}")
+            raise RuntimeError("Не найдена корректная папка Zapret:\n" + state["root_error"])
         if not state["bin_ok"]:
-            raise RuntimeError(f"Не найдена папка bin: {ROOT / 'bin'}. Поместите ZapretVisuals рядом с bin и general*.bat.")
+            raise RuntimeError(f"Не найден файл: {ROOT / 'bin' / 'winws2.exe'}")
         if not state["admin"]:
-            raise PermissionError("Нет прав администратора. Закройте приложение и запустите ZapretVisuals.exe от имени администратора.")
+            raise PermissionError("Для запуска стратегии нужны права администратора.")
+        if self.service_is_running():
+            raise RuntimeError('Служба «zapret» уже запущена. Удалите её через service.bat → Remove Services в настройках, затем повторите запуск.')
         if name not in state["strategies"]:
-            raise FileNotFoundError(f"Стратегия не найдена: {name}")
+            raise FileNotFoundError(f"Стратегия не найдена: {ROOT / name}")
         self.stop()
         strategy = ROOT / name
-        proc = subprocess.Popen(["cmd.exe", "/d", "/c", f'call "{strategy}"'], cwd=ROOT,
-                                stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL,
-                                stderr=subprocess.DEVNULL, creationflags=NOWIN)
-        for _ in range(30):
-            time.sleep(0.5)
-            if proc.poll() is not None:
-                raise RuntimeError(f"Стратегия завершилась сразу (код {proc.returncode}). Проверьте bin и файлы стратегии.")
-            if self.state()["running"]:
-                hide_consoles()
-                return True
-        raise RuntimeError("Стратегия запущена, но winws.exe/winws2.exe не обнаружен. Проверьте WinDivert и содержимое bin.")
+        command = f'cmd.exe /d /c call "{strategy}"'
+        proc = subprocess.Popen(command, cwd=ROOT, stdin=subprocess.DEVNULL,
+                                stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
+                                creationflags=NOWIN)
+        deadline = time.monotonic() + 15
+        started = None
+        while time.monotonic() < deadline:
+            code = proc.poll()
+            if code is not None and code != 0:
+                raise RuntimeError(f"Стратегия завершилась с ошибкой (код {code}): {strategy}")
+            started = self.winws2_process()
+            if started is not None:
+                break
+            time.sleep(0.25)
+        if started is None:
+            code = proc.poll()
+            if code not in (None, 0):
+                raise RuntimeError(f"Стратегия завершилась с ошибкой (код {code}): {strategy}")
+            raise RuntimeError("После запуска стратегии процесс winws2.exe не появился за 15 секунд. Проверьте WinDivert и файлы bin.")
+        time.sleep(2)
+        code = proc.poll()
+        if code is not None and code != 0:
+            raise RuntimeError(f"Стратегия завершилась с ошибкой (код {code}): {strategy}")
+        try:
+            if not started.is_running() or started.status() == psutil.STATUS_ZOMBIE:
+                raise RuntimeError("Процесс winws2.exe завершился в течение 2 секунд после запуска.")
+        except (psutil.NoSuchProcess, psutil.ZombieProcess):
+            raise RuntimeError("Процесс winws2.exe завершился в течение 2 секунд после запуска.")
+        hide_consoles()
+        return True
 
     def check(self):
         with ThreadPoolExecutor(5) as pool:
@@ -347,7 +448,38 @@ class Api:
         os.startfile(ROOT)
 
 
+def relaunch_as_admin():
+    if getattr(sys, "frozen", False):
+        executable = sys.executable
+        parameters = subprocess.list2cmdline(sys.argv[1:])
+    else:
+        executable = sys.executable
+        parameters = subprocess.list2cmdline([str(Path(__file__).resolve()), *sys.argv[1:]])
+    try:
+        result = ctypes.windll.shell32.ShellExecuteW(
+            None, "runas", executable, parameters, str(APP_DIR), 1
+        )
+    except Exception as exc:
+        ctypes.windll.user32.MessageBoxW(
+            None, f"Не удалось запросить права администратора.\n{exc}",
+            "Zapret Visuals — ошибка запуска", 0x10
+        )
+        return False
+    if result <= 32:
+        ctypes.windll.user32.MessageBoxW(
+            None,
+            "Запуск отменён или Windows не предоставила права администратора. "
+            "Разрешите запрос UAC и запустите приложение снова.",
+            "Zapret Visuals — нужны права администратора", 0x10
+        )
+        return False
+    return True
+
+
 if __name__ == "__main__":
+    if not Api.is_admin():
+        relaunch_as_admin()
+        sys.exit(0 if Api.is_admin() else 1)
     api = Api()
     webview.create_window("Zapret Visuals", str(UI), js_api=api, width=940,
                           height=640, min_size=(760, 560), background_color="#000000")
