@@ -143,7 +143,7 @@ button.lens-active::after,.card.lens-active::after,.row.lens-active::after{opaci
     <p id="net-help" class="net-help"></p>
     <input id="net-search" type="text" placeholder="Найти запись…" autocomplete="off">
     <textarea id="net-editor" spellcheck="false" aria-label="Содержимое сетевого списка"></textarea>
-    <div class="net-actions"><button id="net-save">Сохранить изменения</button><button id="net-refresh">Обновить данные</button><button id="net-update" hidden>Скачать актуальный IPSet</button></div>
+    <div class="net-actions"><button id="net-save">Сохранить изменения</button><button id="net-refresh">Обновить данные</button><button id="net-restore">Восстановить копию</button><button id="net-update" hidden>Скачать актуальный IPSet</button></div>
     <p id="net-status" class="mute" role="status"></p>
   </div>
   <div class="card net-note"><strong>Резервные копии</strong><p>Перед сохранением создаётся копия исходного файла с расширением <code>.bak</code>. Для IPSet также сохраняется резервная копия, используемая режимами service.bat.</p></div>
@@ -259,6 +259,14 @@ $('#net-save').onclick=async()=>{
  }catch(e){$('#net-status').textContent='Ошибка: '+e.message;toast('Не удалось сохранить файл')}
 };
 $('#net-refresh').onclick=async()=>{await refreshNetwork();toast('Данные перечитаны с диска')};
+$('#net-restore').onclick=async()=>{
+ try{
+  await api.restore_network_backup(netKind,$('#net-file').value);
+  await refreshNetwork();
+  $('#net-status').textContent='Резервная копия восстановлена. Предыдущее содержимое сохранено отдельно.';
+  toast('Копия восстановлена');
+ }catch(e){$('#net-status').textContent='Ошибка: '+e.message;toast('Не удалось восстановить копию')}
+};
 $('#net-mode').onchange=async()=>{
  try{
   const mode=await api.set_ipset_mode($('#net-mode').value);
