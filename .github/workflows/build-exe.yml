@@ -35,6 +35,33 @@ jobs:
         run: |
           python -m PyInstaller --clean --noconfirm --onedir --noconsole --uac-admin --name ZapretVisuals --add-data "ui.html;." --distpath dist app.py
 
+      - name: Download and bundle Flowseal Zapret
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = "Stop"
+          $release = Invoke-RestMethod -Uri "https://api.github.com/repos/Flowseal/zapret-discord-youtube/releases/latest" -Headers @{ "User-Agent" = "ZapretVisuals-Build" }
+          $asset = $release.assets | Where-Object { $_.name -like "*.zip" } | Select-Object -First 1
+          if (-not $asset) { throw "В последнем релизе Flowseal не найден ZIP-архив." }
+
+          $archive = Join-Path $env:RUNNER_TEMP "flowseal-zapret.zip"
+          $unpack = Join-Path $env:RUNNER_TEMP "flowseal-zapret"
+          Invoke-WebRequest -Uri $asset.browser_download_url -OutFile $archive
+          Expand-Archive -LiteralPath $archive -DestinationPath $unpack -Force
+
+          $serviceFile = Get-ChildItem -LiteralPath $unpack -Filter "service.bat" -File -Recurse | Select-Object -First 1
+          if (-not $serviceFile) { throw "В архиве Flowseal отсутствует service.bat." }
+          $zapretSource = $serviceFile.Directory.FullName
+          $strategies = @(Get-ChildItem -LiteralPath $zapretSource -Filter "general*.bat" -File)
+          if ($strategies.Count -eq 0) { throw "В папке Flowseal отсутствуют стратегии general*.bat: $zapretSource" }
+          if (-not (Test-Path (Join-Path $zapretSource "bin/winws2.exe") -PathType Leaf)) {
+            throw "В папке Flowseal отсутствует bin/winws2.exe: $zapretSource"
+          }
+
+          $zapretTarget = Join-Path (Resolve-Path "dist/ZapretVisuals").Path "zapret"
+          New-Item -ItemType Directory -Path $zapretTarget -Force | Out-Null
+          Copy-Item -Path (Join-Path $zapretSource "*") -Destination $zapretTarget -Recurse -Force
+          Write-Host "Flowseal Zapret $($release.tag_name) bundled into $zapretTarget"
+
       - name: Package application
         shell: pwsh
         run: |
