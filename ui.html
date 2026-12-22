@@ -145,15 +145,26 @@ body.calm *,body.calm::before{animation:none!important;transition:none!important
   <div id="term" hidden><pre id="log"></pre><div class="row"><input id="answer" placeholder="Ответ и Enter"><button id="close">Закрыть</button></div></div>
   <div class="row">Файлы программы <button id="folder">Открыть папку</button></div>
 </section>
+<section><div class="page-head"><p class="eyebrow">Telegram</p><h1>Telegram WS Proxy</h1><p>Локальный MTProto-прокси Flowseal через WebSocket. Работает отдельно от стратегий Zapret.</p></div>
+  <div class="card">
+    <div class="hero"><div><p class="eyebrow">Состояние прокси</p><h1 id="tg-status">Проверка…</h1><p id="tg-info" class="mute">Локальный адрес 127.0.0.1</p></div><button id="tg-start">Запустить</button></div>
+    <div class="row">Порт <input id="tg-port" type="text" inputmode="numeric" value="1443"></div>
+    <div class="row">Secret (32 hex) <input id="tg-secret" type="text" autocomplete="off" spellcheck="false"></div>
+    <div class="net-actions"><button id="tg-save">Сохранить настройки</button><button id="tg-stop">Остановить</button><button id="tg-open">Открыть в Telegram</button><button id="tg-copy">Скопировать ссылку</button></div>
+    <p id="tg-link" class="net-note" style="overflow-wrap:anywhere;margin-top:12px"></p>
+    <p id="tg-error" class="bad" role="status" style="margin-top:8px"></p>
+  </div>
+  <div class="card net-note"><strong>Подключение Telegram Desktop</strong><p>Запустите прокси, затем нажмите «Открыть в Telegram». Если ссылка не открылась, скопируйте её и откройте в Telegram Desktop. Прокси слушает только локальный адрес 127.0.0.1, порт и Secret можно изменить выше. Для применения новых настроек сначала остановите прокси.</p></div>
+</section>
 <section><div class="page-head"><p class="eyebrow">Оформление</p><h1>Темы</h1><p>Выберите цветовую схему интерфейса.</p></div><div id="themes"></div></section>
 </main>
 <div id="toast"></div>
 <script>
 const $=s=>document.querySelector(s), el=(tag,text,cls)=>{const e=document.createElement(tag);e.textContent=text??'';e.className=cls||'';return e};
-let api,S,busy=false,stopTest=false;
+let api,S,busy=false,stopTest=false,tgState=null,tgTicks=0;
 const toast=t=>{$('#toast').textContent=t;$('#toast').classList.add('on');setTimeout(()=>$('#toast').classList.remove('on'),2200)};
-const ICONS=['M3 11l9-8 9 8M5 10v10h14V10','M12 3l9 5-9 5-9-5zM3 13l9 5 9-5','M3 12h4l3-7 4 14 3-7h4','M8 6h12M8 12h12M8 18h12M4 6h0M4 12h0M4 18h0','M4 7h9M17 7h3M4 17h3M11 17h9M15 5v4M9 15v4','M12 3a9 9 0 100 18c2 0 1-3 3-3h3c2 0 3-2 3-4 0-6-4-11-9-11zM8 10h0M12 7h0M16 10h0'];
-['Главная','Стратегии','Тесты','Сетевые списки','Настройки','Темы'].forEach((name,i)=>{
+const ICONS=['M3 11l9-8 9 8M5 10v10h14V10','M12 3l9 5-9 5-9-5zM3 13l9 5 9-5','M3 12h4l3-7 4 14 3-7h4','M8 6h12M8 12h12M8 18h12M4 6h0M4 12h0M4 18h0','M4 7h9M17 7h3M4 17h3M11 17h9M15 5v4M9 15v4','M12 3a9 9 0 100 18c2 0 1-3 3-3h3c2 0 3-2 3-4 0-6-4-11-9-11zM8 10h0M12 7h0M16 10h0','M4 6h16M4 12h16M4 18h16M8 3v18'];
+['Главная','Стратегии','Тесты','Сетевые списки','Настройки','Telegram WS','Темы'].forEach((name,i)=>{
   const b=el('button');b.innerHTML=`<svg viewBox="0 0 24 24"><path d="${ICONS[i]}"/></svg>${name}`;$('nav').append(b);
   b.onclick=()=>{$('#pill').style.transform=`translateY(${i*42}px)`;document.querySelectorAll('section').forEach((s,j)=>s.classList.toggle('on',i===j))};
 });
@@ -171,6 +182,39 @@ function paint(){
     return r;
   }):[el('div',!S.root_ok?'В комплекте приложения не найдены файлы Zapret. Переустановите приложение из полного ZIP-архива.': 'В папке zapret не найдены стратегии general*.bat.','row')]));
 }
+async function refreshTgProxy(){
+  tgState=await api.tg_proxy_state();
+  $('#tg-status').textContent=!tgState.available?'Не установлен':tgState.running?'Работает':'Отключён';
+  $('#tg-info').textContent=tgState.available?('Локальный адрес '+tgState.host+':'+tgState.port):tgState.error;
+  $('#tg-port').value=String(tgState.port);
+  $('#tg-secret').value=tgState.secret;
+  $('#tg-link').textContent=tgState.link;
+  $('#tg-start').disabled=!tgState.available||tgState.running;
+  $('#tg-stop').disabled=!tgState.running;
+  $('#tg-open').disabled=!tgState.running;
+  return tgState;
+}
+async function tgSave(){
+  const state=await api.save_tg_proxy_config($('#tg-port').value,$('#tg-secret').value);
+  await refreshTgProxy();
+  return state;
+}
+$('#tg-save').onclick=async()=>{try{await tgSave();$('#tg-error').textContent='';toast('Настройки Telegram WS сохранены')}catch(e){$('#tg-error').textContent=e.message;toast('Не удалось сохранить настройки')}};
+$('#tg-start').onclick=async()=>{
+  const b=$('#tg-start');b.disabled=true;$('#tg-error').textContent='';
+  try{await tgSave();await api.start_tg_proxy();await refreshTgProxy();toast('Telegram WS Proxy запущен')}
+  catch(e){$('#tg-error').textContent=e.message;toast('Ошибка запуска Telegram WS Proxy');await refreshTgProxy()}
+};
+$('#tg-stop').onclick=async()=>{try{await api.stop_tg_proxy();await refreshTgProxy();toast('Telegram WS Proxy остановлен')}catch(e){$('#tg-error').textContent=e.message}};
+$('#tg-open').onclick=async()=>{try{await api.open_tg_proxy()}catch(e){$('#tg-error').textContent=e.message}};
+$('#tg-copy').onclick=async()=>{
+  try{
+    const link=(await api.tg_proxy_state()).link;
+    if(navigator.clipboard&&navigator.clipboard.writeText)await navigator.clipboard.writeText(link);
+    else{const temp=document.createElement('textarea');temp.value=link;document.body.append(temp);temp.select();document.execCommand('copy');temp.remove()}
+    toast('Ссылка скопирована');
+  }catch(e){$('#tg-error').textContent='Не удалось скопировать ссылку: '+e.message}
+};
 async function lock(job){
   if(busy)return;busy=true;document.body.classList.add('busy');$('#power').disabled=$('#all').disabled=true;
   try{await job()}catch(e){toast('Ошибка: '+e.message)}
@@ -333,6 +377,7 @@ setInterval(async()=>{
   since||=Date.now();const s=Math.floor((Date.now()-since)/1000);
   $('#uptime').textContent='Обход работает '+new Date(s*1000).toISOString().slice(11,19);
   if(++ticks%10===0&&!busy){const r=await api.check();if(S.running&&!busy)plot(r)}
+  if(++tgTicks%5===0)try{await refreshTgProxy()}catch(e){$('#tg-error').textContent=e.message}
 },1000);
 // критически затухающая пружина: прерывается в любой момент и сохраняет скорость
 const springs=new Map();
@@ -367,6 +412,7 @@ addEventListener('pywebviewready',async()=>{
   $('#auto').checked=!!S.conf.auto;$('#calm').checked=!!S.conf.calm;paint();
   try{await refreshNetwork()}catch(e){$('#net-status').textContent='Ошибка загрузки сетевых списков: '+e.message}
   try{await service()}catch(e){$('#menu').replaceChildren(el('div','Не удалось загрузить настройки service.bat: '+e.message,'row bad'))}
+  try{await refreshTgProxy()}catch(e){$('#tg-error').textContent='Не удалось получить состояние прокси: '+e.message}
   if(S.conf.auto&&S.root_ok&&!S.running)lock(connect);
 });
 </script>
