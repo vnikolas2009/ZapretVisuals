@@ -282,6 +282,16 @@ class Api:
             self._atomic_backup_write(path, backup.read_text("utf-8-sig", errors="replace"), backup_suffix=".before-restore.bak")
         return self.network_state()["ipset_mode"]
 
+    def restore_network_backup(self, kind, name=""):
+        path = self._network_path(kind, name)
+        backup = (ROOT / "lists" / "ipset-all.txt.backup") if kind == "ipset" else path.with_name(path.name + ".bak")
+        if not backup.is_file():
+            raise ValueError("Резервная копия не найдена")
+        current = path.read_text("utf-8-sig", errors="replace") if path.exists() else ""
+        self._atomic_backup_write(path, backup.read_text("utf-8-sig", errors="replace"),
+                                  backup_suffix=".before-restore.bak")
+        return True
+
     def update_ipset(self):
         url = "https://raw.githubusercontent.com/Flowseal/zapret-discord-youtube/refs/heads/main/.service/ipset-service.txt"
         with urllib.request.urlopen(url, timeout=20) as response:
