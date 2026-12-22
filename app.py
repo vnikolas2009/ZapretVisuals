@@ -5,8 +5,7 @@ import psutil
 import webview
 
 APP_DIR = Path(sys.executable if getattr(sys, "frozen", False) else __file__).resolve().parent
-APPDATA_DIR = Path(os.environ.get("APPDATA", str(Path.home() / "AppData" / "Roaming"))) / "ZapretVisuals"
-ROOT_CONFIG = APPDATA_DIR / "root.txt"
+ROOT = APP_DIR / "zapret"
 
 
 def root_errors(path):
@@ -24,21 +23,7 @@ def root_errors(path):
     return errors
 
 
-def find_root():
-    try:
-        configured = Path(ROOT_CONFIG.read_text("utf-8").strip())
-        if configured.is_dir() and not root_errors(configured):
-            return configured
-    except (OSError, ValueError):
-        pass
-    candidates = [APP_DIR, *list(APP_DIR.parents)[:6]]
-    for candidate in candidates:
-        if not root_errors(candidate):
-            return candidate
-    return APP_DIR
-
-
-def ensure_user_lists(root):
+remove root searchdef ensure_user_lists(root):
     errors = root_errors(root)
     if errors:
         return errors
@@ -56,7 +41,6 @@ def ensure_user_lists(root):
     return []
 
 
-ROOT = find_root()
 ROOT_OK = not root_errors(ROOT)
 if ROOT_OK:
     ensure_user_lists(ROOT)
@@ -205,28 +189,7 @@ class Api:
                 "bin_ok": (ROOT / "bin" / "winws2.exe").is_file(),
                 "admin": self.is_admin()}
 
-    def choose_root(self):
-        global ROOT, ROOT_OK, CONF
-        if not webview.windows:
-            raise RuntimeError("Окно приложения ещё не готово. Повторите попытку.")
-        selected = webview.windows[0].create_file_dialog(
-            webview.FOLDER_DIALOG, directory=str(ROOT) if ROOT.is_dir() else str(APP_DIR)
-        )
-        if not selected:
-            return {"cancelled": True}
-        candidate = Path(selected[0]).resolve()
-        errors = root_errors(candidate)
-        if errors:
-            raise ValueError("Выбрана неправильная папка Zapret:\n" + "\n".join(errors))
-        APPDATA_DIR.mkdir(parents=True, exist_ok=True)
-        ROOT_CONFIG.write_text(str(candidate), encoding="utf-8")
-        ensure_user_lists(candidate)
-        ROOT = candidate
-        ROOT_OK = True
-        CONF = ROOT / "gui.json"
-        return self.state()
-
-    @staticmethod
+remove chooser    @staticmethod
     def is_admin():
         try:
             return bool(ctypes.windll.shell32.IsUserAnAdmin())
