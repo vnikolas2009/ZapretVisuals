@@ -190,6 +190,107 @@ class Api:
         path.with_suffix(".bak").write_bytes(path.read_bytes())
         path.write_text(text, "utf-8")
 
+
+    def network_state(self):
+        lists_dir = ROOT / "lists"
+        list_files = sorted(p.name for p in lists_dir.glob("*.txt") if p.name != "ipset-all.txt")
+        ipset = lists_dir / "ipset-all.txt"
+        backup = lists_dir / "ipset-all.txt.backup"
+        raw = ipset.read_text("utf-8-sig", errors="replace") if ipset.exists() else ""
+        entries = [line.strip() for line in raw.splitlines() if line.strip() and not line.lstrip().startswith("#")]
+        if not entries:
+            mode = "any"
+        elif entries == ["203.0.113.113/32"]:
+            mode = "none"
+        else:
+            mode = "loaded"
+        hosts = Path(os.environ.get("SystemRoot", r"C:\\Windows")) / "System32" / "drivers" / "etc" / "hosts"
+        return {"lists": list_files, "ipset": raw, "ipset_mode": mode,
+                "ipset_backup": backup.exists(), "hosts_path": str(hosts),
+                "hosts": hosts.read_text("utf-8-sig", errors="replace") if hosts.exists() else ""}
+
+    def _network_path(self, kind, name=""):
+        if kind == "list":
+            if name not in self.network_state()["lists"]:
+                raise ValueError("Неизвестный файл списка")
+            return ROOT / "lists" / name
+        if kind == "ipset":
+            return ROOT / "lists" / "ipset-all.txt"
+        if kind == "hosts":
+            return Path(os.environ.get("SystemRoot", r"C:\\Windows")) / "System32" / "drivers" / "etc" / "hosts"
+        raise ValueError("Неизвестный тип файла")
+
+    @staticmethod
+    def _atomic_backup_write(path, content, backup_suffix=".bak"):
+        path.parent.mkdir(parents=True, exist_ok=True)
+        if path.exists():
+            backup = path.with_name(path.name + backup_suffix)
+            backup.write_bytes(path.read_bytes())
+        temp = path.with_name(path.name + ".zapret-tmp")
+        temp.write_text(content, encoding="utf-8", newline="\\n")
+        os.replace(temp, path)
+
+    def read_network_file(self, kind, name=""):
+        return self._network_path(kind, name).read_text("utf-8-sig", errors="replace")
+
+    def write_network_file(self, kind, name, content):
+        path = self._network_path(kind, name)
+        if kind == "ipset":
+            import ipaddress
+            for number, line in enumerate(content.splitlines(), 1):
+                value = line.strip()
+                if not value or value.startswith("#"):
+                    continue
+                try:
+                    ipaddress.ip_network(value, strict=False)
+                except ValueError:
+                    raise ValueError(f"Некорректный IP/CIDR в строке {number}: {value}")
+        elif kind == "hosts":
+            import ipaddress
+            for number, line in enumerate(content.splitlines(), 1):
+                value = line.split("#", 1)[0].strip()
+                if not value:
+                    continue
+                parts = value.split()
+                if len(parts) < 2:
+                    raise ValueError(f"Строка {number}: ожидаются IP-адрес и домен")
+                try:
+                    ipaddress.ip_address(parts[0])
+                except ValueError:
+                    raise ValueError(f"Строка {number}: некорректный IP-адрес")
+                if any(not re.fullmatch(r"[A-Za-z0-9_*.-]+", host) for host in parts[1:]):
+                    raise ValueError(f"Строка {number}: некорректное имя хоста")
+        self._atomic_backup_write(path, content)
+        return True
+
+    def set_ipset_mode(self, mode):
+        if mode not in ("loaded", "none", "any"):
+            raise ValueError("Неизвестный режим IPSet")
+        path = ROOT / "lists" / "ipset-all.txt"
+        backup = ROOT / "lists" / "ipset-all.txt.backup"
+        path.parent.mkdir(parents=True, exist_ok=True)
+        current = path.read_text("utf-8-sig", errors="replace") if path.exists() else ""
+        if mode == "none":
+            if current.strip() and current.strip() != "203.0.113.113/32":
+                backup.write_text(current, encoding="utf-8")
+            path.write_text("203.0.113.113/32\\n", encoding="utf-8")
+        elif mode == "any":
+            path.write_text("", encoding="utf-8")
+        else:
+            if not backup.exists():
+                raise ValueError("Нет резервной копии IPSet для восстановления. Сначала обновите или загрузите список.")
+            self._atomic_backup_write(path, backup.read_text("utf-8-sig", errors="replace"), backup_suffix=".before-restore.bak")
+        return self.network_state()["ipset_mode"]
+
+    def update_ipset(self):
+        url = "https://raw.githubusercontent.com/Flowseal/zapret-discord-youtube/refs/heads/main/.service/ipset-service.txt"
+        with urllib.request.urlopen(url, timeout=20) as response:
+            content = response.read().decode("utf-8-sig")
+        if not content.strip():
+            raise ValueError("Сервер вернул пустой IPSet; текущий файл не изменён")
+        self.write_network_file("ipset", "", content)
+        return len([x for x in content.splitlines() if x.strip() and not x.lstrip().startswith("#")])
+
     def open_service(self):
         os.startfile(ROOT / "service.bat")
 
