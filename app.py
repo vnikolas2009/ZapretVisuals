@@ -5,8 +5,20 @@ import psutil
 import webview
 
 APP_DIR = Path(sys.executable if getattr(sys, "frozen", False) else __file__).resolve().parent
-# In onedir builds the executable is placed in ZapretVisuals/ inside the Zapret folder.
-ROOT = APP_DIR.parent if (APP_DIR.parent / "service.bat").is_file() else APP_DIR
+
+def find_root():
+    # The EXE may be extracted into ZapretVisuals/ inside the original Zapret folder.
+    candidates = [APP_DIR, *list(APP_DIR.parents)[:6]]
+    for candidate in candidates:
+        if (candidate / "service.bat").is_file() and any(candidate.glob("general*.bat")):
+            return candidate
+    # Running app.py directly from the repository root.
+    if any(APP_DIR.glob("general*.bat")):
+        return APP_DIR
+    return APP_DIR
+
+ROOT = find_root()
+ROOT_OK = (ROOT / "service.bat").is_file() and any(ROOT.glob("general*.bat"))
 UI = Path(getattr(sys, "_MEIPASS", APP_DIR)) / "ui.html"
 CONF = ROOT / "gui.json"
 NOWIN = 0x08000000
@@ -143,9 +155,20 @@ class Api:
             conf = {}
         lists = sorted(p.name for p in (ROOT / "lists").glob("*.txt"))
         running = b"winws" in run("tasklist").lower()
-        return {"strategies": names, "lists": lists, "running": running, "conf": conf}
+        return {"strategies": names, "lists": lists, "running": running, "conf": conf,
+                "root": str(ROOT), "root_ok": ROOT_OK,
+                "bin_ok": (ROOT / "bin").is_dir(),
+                "admin": self.is_admin()}
+
+    @staticmethod
+    def is_admin():
+        try:
+            return bool(ctypes.windll.shell32.IsUserAnAdmin())
+        except Exception:
+            return False
 
     def save_conf(self, conf):
+        ROOT.mkdir(parents=True, exist_ok=True)
         CONF.write_text(json.dumps(conf, ensure_ascii=False), "utf-8")
 
     def stop(self):
@@ -153,17 +176,28 @@ class Api:
             run(f"taskkill /F /IM {exe}")
 
     def start(self, name):
-        if name not in self.state()["strategies"]:
-            return False
+        state = self.state()
+        if not state["root_ok"]:
+            raise RuntimeError(f"Не найдена папка Zapret. Ожидаются service.bat и general*.bat. Текущий путь: {ROOT}")
+        if not state["bin_ok"]:
+            raise RuntimeError(f"Не найдена папка bin: {ROOT / 'bin'}. Поместите ZapretVisuals рядом с bin и general*.bat.")
+        if not state["admin"]:
+            raise PermissionError("Нет прав администратора. Закройте приложение и запустите ZapretVisuals.exe от имени администратора.")
+        if name not in state["strategies"]:
+            raise FileNotFoundError(f"Стратегия не найдена: {name}")
         self.stop()
-        subprocess.Popen(f'cmd /s /c ""{name}""', cwd=ROOT,
-                         stdin=subprocess.DEVNULL, creationflags=NOWIN)
-        for _ in range(20):
+        strategy = ROOT / name
+        proc = subprocess.Popen(["cmd.exe", "/d", "/c", "call", str(strategy)], cwd=ROOT,
+                                stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL,
+                                stderr=subprocess.DEVNULL, creationflags=NOWIN)
+        for _ in range(30):
             time.sleep(0.5)
+            if proc.poll() is not None:
+                raise RuntimeError(f"Стратегия завершилась сразу (код {proc.returncode}). Проверьте bin и файлы стратегии.")
             if self.state()["running"]:
                 hide_consoles()
                 return True
-        return False
+        raise RuntimeError("Стратегия запущена, но winws.exe/winws2.exe не обнаружен. Проверьте WinDivert и содержимое bin.")
 
     def check(self):
         with ThreadPoolExecutor(5) as pool:
