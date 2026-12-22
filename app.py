@@ -29,7 +29,7 @@ def root_errors(path):
     return errors
 
 
-remove root searchdef ensure_user_lists(root):
+def ensure_user_lists(root):
     errors = root_errors(root)
     if errors:
         return errors
@@ -308,7 +308,7 @@ class Api:
                 "bin_ok": (ROOT / "bin" / "winws2.exe").is_file(),
                 "admin": self.is_admin()}
 
-remove chooser    @staticmethod
+    @staticmethod
     def is_admin():
         try:
             return bool(ctypes.windll.shell32.IsUserAnAdmin())
