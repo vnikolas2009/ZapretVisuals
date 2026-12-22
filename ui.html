@@ -274,9 +274,11 @@ $('#net-update').onclick=async()=>{
  finally{b.disabled=false;b.textContent='Скачать актуальный IPSet'}
 };
 $('#net-search').oninput=e=>{
- const q=e.target.value.trim().toLowerCase(),lines=$('#net-editor').value.split(/\\r?\\n/);
- if(!q){$('#net-editor').value=netLoadedText;return}
- $('#net-editor').value=lines.filter(x=>x.toLowerCase().includes(q)).join('\\n');
+ const q=e.target.value.trim().toLowerCase(),text=$('#net-editor').value.toLowerCase();
+ if(!q){$('#net-count').textContent=netKind==='hosts'?netState.hosts_path:(netLoadedText.split(/\\r?\\n/).filter(x=>x.trim()&&!x.trim().startsWith('#')).length+' записей');return}
+ const at=text.indexOf(q);
+ $('#net-count').textContent=at<0?'Совпадений нет':'Найдено совпадение';
+ if(at>=0){$('#net-editor').focus();$('#net-editor').setSelectionRange(at,at+q.length)}
 };
 
 for(const k of ['auto','calm'])$('#'+k).onchange=async e=>{S.conf[k]=e.target.checked;await api.save_conf(S.conf);paint()};
