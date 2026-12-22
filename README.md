@@ -75,7 +75,7 @@
 | `lists/list-exclude-user.txt` | Домены-исключения |
 | `lists/ipset-all.txt` | IP-адреса и подсети для фильтрации |
 | `lists/ipset-exclude-user.txt` | IP-адреса и подсети-исключения |
-| `hosts` | Системные сопоставления IP-адресов и доменных имён, если соответствующий файл доступен в сборке |
+| Системный `hosts` | Файл Windows `%SystemRoot%\\System32\\drivers\\etc\\hosts` |
 
 Перед изменением сетевых файлов приложение проверяет формат данных и сохраняет резервную копию. Тем не менее перед массовым редактированием рекомендуется самостоятельно сохранить копию папки приложения.
 
@@ -97,7 +97,7 @@ python -m pip install pywebview pyinstaller psutil
 python -m PyInstaller --clean --noconfirm --onedir --noconsole --uac-admin --name ZapretVisuals --add-data "ui.html;." --distpath dist app.py
 ```
 
-Команда выше собирает интерфейс и backend. Полный комплект для распространения формируется workflow **Build Windows EXE** в GitHub Actions: он дополнительно загружает актуальные релизы Flowseal Zapret и TG WS Proxy, помещает их в папку приложения и упаковывает результат в ZIP.
+Команда выше собирает только интерфейс и backend. Для полного комплекта с папками `zapret` и `tg-ws-proxy` используйте workflow **Build Windows EXE** в GitHub Actions: он дополнительно загружает актуальные релизы Flowseal Zapret и TG WS Proxy, помещает их в папку приложения и упаковывает результат в ZIP.
 
 Готовые сборки публикуются в [Releases](https://github.com/vnikolas2009/zapret-discord-youtube-visuals-/releases).
 
