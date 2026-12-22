@@ -31,9 +31,22 @@ jobs:
           python -m pip install --upgrade pip
           python -m pip install pywebview pyinstaller psutil
 
-      - name: Build EXE
+      - name: Build folder-based app
         run: |
-          python -m PyInstaller --clean --noconfirm --onefile --noconsole --uac-admin --name ZapretVisuals --add-data "ui.html;." --distpath . app.py
+          python -m PyInstaller --clean --noconfirm --onedir --noconsole --uac-admin --name ZapretVisuals --add-data "ui.html;." --distpath dist app.py
+
+      - name: Package application
+        shell: pwsh
+        run: |
+          Compress-Archive -Path "dist/ZapretVisuals" -DestinationPath "ZapretVisuals-windows.zip" -Force
+
+      - name: Upload build artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: ZapretVisuals-windows
+          path: ZapretVisuals-windows.zip
+          if-no-files-found: error
+          retention-days: 14
 
       - name: Publish GitHub Release
         uses: softprops/action-gh-release@v2
@@ -42,7 +55,8 @@ jobs:
           name: ZapretVisuals GUI build #${{ github.run_number }}
           body: |
             Автоматическая Windows-сборка ветки gui.
-            Это предварительный релиз; файл ZapretVisuals.exe собран GitHub Actions.
+            Распространяется как ZIP-папка (PyInstaller onedir), чтобы уменьшить задержку запуска.
+            Распакуйте архив полностью и запускайте ZapretVisuals.exe внутри папки ZapretVisuals.
           prerelease: true
-          files: ZapretVisuals.exe
+          files: ZapretVisuals-windows.zip
           fail_on_unmatched_files: true
