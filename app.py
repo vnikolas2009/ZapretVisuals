@@ -261,6 +261,8 @@ class Api:
                 if any(not re.fullmatch(r"[A-Za-z0-9_*.-]+", host) for host in parts[1:]):
                     raise ValueError(f"Строка {number}: некорректное имя хоста")
         self._atomic_backup_write(path, content)
+        if kind == "ipset" and content.strip() and content.strip() != "203.0.113.113/32":
+            (ROOT / "lists" / "ipset-all.txt.backup").write_text(content, encoding="utf-8")
         return True
 
     def set_ipset_mode(self, mode):
