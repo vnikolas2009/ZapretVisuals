@@ -25,8 +25,8 @@ nav{width:218px;flex:0 0 218px;padding:22px 12px 16px;position:relative;backgrou
 .brand-copy strong{font-size:14px;font-weight:650;letter-spacing:-.02em}
 .brand-copy span{font-size:11px;color:var(--subtle)}
 .nav-caption{padding:12px 12px 5px;color:var(--subtle);font-size:10px;font-weight:700;letter-spacing:.09em;text-transform:uppercase}
-#pill{position:absolute;left:8px;right:8px;top:109px;height:42px;border-radius:9px;background:var(--surface-hover);border:1px solid var(--line);pointer-events:none}
-nav button{position:relative;z-index:1;display:flex;align-items:center;gap:11px;width:100%;height:42px;padding:0 12px;text-align:left;background:transparent;border:0;border-radius:9px;color:var(--mute);font-weight:550;cursor:pointer;transition:color .16s ease,background .16s ease}
+#pill{display:none}
+nav button{position:relative;z-index:1;display:flex;align-items:center;gap:11px;width:100%;height:42px;padding:0 12px;text-align:left;background:transparent;border:1px solid transparent;border-radius:10px;color:var(--mute);font-weight:550;cursor:pointer;transition:color .18s ease,background .18s ease,border-color .18s ease,transform .18s ease}nav button:hover{color:var(--text);background:var(--surface-2);border-color:var(--line);transform:translateX(2px)}nav button.active{color:var(--text);background:var(--surface-2);border-color:var(--line)}nav button.active svg{color:var(--blue)}
 nav button:hover{color:var(--text);background:var(--surface-2)}
 nav button:focus-visible,button:focus-visible,select:focus-visible,input:focus-visible,textarea:focus-visible{outline:2px solid var(--blue);outline-offset:2px}
 nav button svg{width:17px;height:17px;flex:none;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
@@ -100,6 +100,18 @@ body.calm *,body.calm::before{animation:none!important;transition:none!important
 @media(prefers-contrast:more){.row,.card,nav,textarea{border-color:var(--text)}}
 @media(max-width:900px){main{padding:22px 22px}nav{width:190px;flex-basis:190px}}
 @media(max-width:740px){body{min-width:0;flex-direction:column}nav{width:100%;flex:0 0 auto;min-height:auto;padding:8px;display:flex;flex-direction:row;align-items:center;overflow-x:auto;border-right:0;border-bottom:1px solid var(--line)}.brand,.nav-caption{display:none}#pill{display:none}nav button{width:auto;min-width:max-content;height:42px;padding:0 11px}main{padding:18px 14px}.hero{align-items:flex-start}h1{font-size:24px}}
+
+/* Quiet, lightweight bubble feedback */
+button,.card,.row{isolation:isolate}
+.bubble{position:absolute;z-index:-1;display:block;width:8px;height:8px;margin:-4px 0 0 -4px;border-radius:50%;pointer-events:none;background:color-mix(in srgb,var(--blue) 60%,transparent);box-shadow:0 0 12px color-mix(in srgb,var(--blue) 32%,transparent);animation:bubble-rise .68s ease-out forwards}
+.bubble::before,.bubble::after{content:"";position:absolute;width:4px;height:4px;border-radius:50%;background:color-mix(in srgb,var(--blue) 50%,transparent)}
+.bubble::before{left:-7px;top:5px;animation:bubble-side .58s ease-out forwards}
+.bubble::after{right:-6px;top:-5px;animation:bubble-side .62s ease-out reverse forwards}
+.bubble-press{width:12px;height:12px;margin:-6px 0 0 -6px;animation:bubble-press .72s ease-out forwards}
+@keyframes bubble-rise{0%{opacity:0;transform:translate3d(0,5px,0) scale(.45)}22%{opacity:.7}100%{opacity:0;transform:translate3d(var(--drift-x,0px),-18px,0) scale(1.7)}}
+@keyframes bubble-side{0%{opacity:0;transform:scale(.3)}30%{opacity:.65}100%{opacity:0;transform:translateY(-13px) scale(1.5)}}
+@keyframes bubble-press{0%{opacity:.55;transform:scale(.35)}100%{opacity:0;transform:scale(4)}}
+@media(prefers-reduced-motion:reduce){.bubble{display:none}}
 </style>
 <body>
 <nav aria-label="Основная навигация"><div class="brand"><div class="brand-mark">Z</div><div class="brand-copy"><strong>Zapret Visuals</strong><span>Панель управления</span></div></div><div class="nav-caption">Рабочее пространство</div><div id="pill"></div></nav>
@@ -255,18 +267,42 @@ function spring(node,target,draw,from){
     draw(s.x);if(s.run)requestAnimationFrame(step)};
   requestAnimationFrame(step);
 }
-document.querySelectorAll('nav button').forEach((b,i)=>b.addEventListener('click',()=>{
-  const pill=$('#pill'),sec=document.querySelectorAll('section')[i];
-  pill.style.transition='none';if(!springs.has(pill))springs.set(pill,{x:0,v:0});spring(pill,i*42,y=>pill.style.transform=`translateY(${y}px)`);
-  springs.delete(sec);spring(sec,0,y=>{sec.style.transform=y?`translateY(${y}px)`:'';sec.style.opacity=1-y/24},12);
-}));
-document.querySelectorAll('nav button').forEach(b=>b.onclick=()=>{const i=[...$('nav').querySelectorAll('button')].indexOf(b);document.querySelectorAll('section').forEach((s,j)=>s.classList.toggle('on',i===j))});
+const navButtons=[...document.querySelectorAll('nav button')],navSections=[...document.querySelectorAll('main section')];
+function showSection(i){
+  navButtons.forEach((b,j)=>b.classList.toggle('active',j===i));
+  navSections.forEach((s,j)=>s.classList.toggle('on',j===i));
+}
+navButtons.forEach((b,i)=>b.addEventListener('click',()=>showSection(i)));
+showSection(0);
 addEventListener('pointerdown',e=>e.target.closest('button')?.classList.add('down'));
 for(const ev of ['pointerup','pointercancel'])addEventListener(ev,()=>document.querySelectorAll('.down').forEach(b=>b.classList.remove('down')));
 // ведёте по графику: скорость в точке под курсором
 const chart=$('#graph').ownerSVGElement;
 chart.style.touchAction='none';
 chart.onpointermove=e=>{const r=chart.getBoundingClientRect(),v=speed[Math.round((e.clientX-r.left)/r.width*29)];if(v!==undefined)$('#total').textContent=`В этой точке: ${v.toFixed(1)} Мбит/с`};
+
+/* Small pointer bubbles: decorative only, no layout or API impact. */
+const bubbleTargets='button,.card,.row';
+let bubbleLast=0,bubbleX=-1000,bubbleY=-1000;
+document.addEventListener('pointermove',e=>{
+  if(e.pointerType==='touch')return;
+  const target=e.target.closest(bubbleTargets);
+  if(!target||target.disabled||document.body.classList.contains('calm'))return;
+  const now=performance.now();
+  if(now-bubbleLast<48||Math.hypot(e.clientX-bubbleX,e.clientY-bubbleY)<17)return;
+  bubbleLast=now;bubbleX=e.clientX;bubbleY=e.clientY;
+  const r=target.getBoundingClientRect(),b=document.createElement('span');
+  b.className='bubble';b.style.left=(e.clientX-r.left)+'px';b.style.top=(e.clientY-r.top)+'px';
+  b.style.setProperty('--drift-x',((e.clientX-r.left-r.width/2)*.08)+'px');
+  target.append(b);setTimeout(()=>b.remove(),760);
+},{passive:true});
+document.addEventListener('pointerdown',e=>{
+  const target=e.target.closest('button,.card,.row');
+  if(!target||document.body.classList.contains('calm'))return;
+  const r=target.getBoundingClientRect(),b=document.createElement('span');
+  b.className='bubble bubble-press';b.style.left=(e.clientX-r.left)+'px';b.style.top=(e.clientY-r.top)+'px';
+  target.append(b);setTimeout(()=>b.remove(),820);
+},{passive:true});
 addEventListener('pywebviewready',async()=>{
   api=pywebview.api;S=await api.state();
   if(!S.strategies.includes(S.conf.strategy))S.conf.strategy=S.strategies[0];
