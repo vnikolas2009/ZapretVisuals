@@ -162,7 +162,7 @@ function paint(){
   document.body.classList.toggle('calm',!!S.conf.calm);
   $('#status').textContent=S.running?'Подключено':'Отключено';
   $('#power').textContent=S.running?'Выключить':'Включить';
-  $('#current').textContent=S.conf.strategy||(!S.root_ok?'Не найдена корневая папка Zapret':!S.strategies.length?'Стратегии general*.bat не найдены':S.conf.strategy);
+  $('#current').textContent=!S.root_ok?'Не найдена папка Zapret: нужны service.bat и general*.bat':!S.bin_ok?'Не найдена папка bin рядом с ZapretVisuals':!S.admin?'Нет прав администратора — перезапустите EXE от имени администратора':(S.conf.strategy||'Выберите стратегию');
   $('#strats').replaceChildren(...(S.strategies.length?S.strategies.map(n=>{
     const r=el('div','','row'+(n===S.conf.strategy?' sel':'')),b=el('button','Выбрать');
     r.append(el('span',n),b);
