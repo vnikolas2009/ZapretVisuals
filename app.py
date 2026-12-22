@@ -1,4 +1,4 @@
-import ctypes, json, os, re, subprocess, sys, threading, time, urllib.error, urllib.request
+import ctypes, json, os, re, secrets, socket, subprocess, sys, threading, time, urllib.error, urllib.request
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 import psutil
@@ -6,6 +6,12 @@ import webview
 
 APP_DIR = Path(sys.executable if getattr(sys, "frozen", False) else __file__).resolve().parent
 ROOT = APP_DIR / "zapret"
+TG_DIR = APP_DIR / "tg-ws-proxy"
+TG_EXE = TG_DIR / "TgWsProxy_windows.exe"
+TG_DATA = TG_DIR / "TgWsProxy_data"
+TG_CONFIG = TG_DATA / "config.json"
+TG_MARKER = TG_DATA / ".first_run_done_mtproto"
+TG_DEFAULTS = {"host": "127.0.0.1", "port": 1443, "dc_ip": ["2:149.154.167.220", "4:149.154.167.220"], "verbose": False, "check_updates": False, "log_max_mb": 5, "buf_kb": 256, "pool_size": 4, "cfproxy": True, "h2": True, "cfproxy_user_domain_enabled": False, "cfproxy_user_domain": [], "cfproxy_worker_enabled": False, "cfproxy_worker_domain": [], "force_test_dc": False, "no_secure": False, "appearance": "auto", "secret": "", "language": "ru", "autostart": False}
 
 
 def root_errors(path):
@@ -88,6 +94,118 @@ def hide_consoles():
 class Api:
     _proc = None
     _log = ""
+    _tg_proc = None
+
+    @staticmethod
+    def _tg_config():
+        TG_DATA.mkdir(parents=True, exist_ok=True)
+        try:
+            config = json.loads(TG_CONFIG.read_text("utf-8"))
+        except (OSError, ValueError):
+            config = {}
+        changed = False
+        for key, value in TG_DEFAULTS.items():
+            if key not in config:
+                config[key] = value
+                changed = True
+        if not re.fullmatch(r"[0-9a-fA-F]{32}", str(config.get("secret", ""))):
+            config["secret"] = secrets.token_hex(16)
+            changed = True
+        if changed or not TG_CONFIG.exists():
+            TG_CONFIG.write_text(json.dumps(config, ensure_ascii=False, indent=2), "utf-8")
+        return config
+
+    @staticmethod
+    def _tg_process():
+        target = str(TG_EXE.resolve()).lower()
+        for process in psutil.process_iter(["exe", "name"]):
+            try:
+                exe = process.info.get("exe")
+                if exe and str(Path(exe).resolve()).lower() == target and process.is_running():
+                    return process
+            except (psutil.NoSuchProcess, psutil.AccessDenied, psutil.ZombieProcess, OSError):
+                continue
+        return None
+
+    @staticmethod
+    def _tg_port_open(host, port):
+        try:
+            with socket.create_connection((host, int(port)), timeout=0.4):
+                return True
+        except OSError:
+            return False
+
+    def tg_proxy_state(self):
+        config = self._tg_config()
+        process = self._tg_process()
+        running = bool(process and self._tg_port_open(config["host"], config["port"]))
+        link = f"tg://proxy?server={config['host']}&port={config['port']}&secret=dd{config['secret']}"
+        return {"available": TG_EXE.is_file(), "running": running,
+                "host": config["host"], "port": config["port"],
+                "secret": config["secret"], "link": link,
+                "error": "" if TG_EXE.is_file() else f"Не найден файл: {TG_EXE}"}
+
+    def save_tg_proxy_config(self, port, secret):
+        try:
+            port = int(port)
+        except (TypeError, ValueError):
+            raise ValueError("Порт должен быть числом от 1 до 65535")
+        if not 1 <= port <= 65535:
+            raise ValueError("Порт должен быть от 1 до 65535")
+        secret = str(secret).strip().lower()
+        if not re.fullmatch(r"[0-9a-f]{32}", secret):
+            raise ValueError("Secret должен содержать ровно 32 шестнадцатеричных символа")
+        if self._tg_process():
+            raise RuntimeError("Сначала остановите Telegram WS Proxy, затем меняйте настройки")
+        config = self._tg_config()
+        config.update({"host": "127.0.0.1", "port": port, "secret": secret})
+        TG_CONFIG.write_text(json.dumps(config, ensure_ascii=False, indent=2), "utf-8")
+        return self.tg_proxy_state()
+
+    def start_tg_proxy(self):
+        if not TG_EXE.is_file():
+            raise FileNotFoundError(f"Не найден встроенный Telegram WS Proxy: {TG_EXE}")
+        config = self._tg_config()
+        if self._tg_process():
+            if self._tg_port_open(config["host"], config["port"]):
+                return self.tg_proxy_state()
+            raise RuntimeError("Telegram WS Proxy уже запущен, но локальный порт не отвечает. Остановите его через Диспетчер задач и повторите запуск.")
+        if self._tg_port_open(config["host"], config["port"]):
+            raise RuntimeError(f"Порт {config['port']} уже занят другой программой. Выберите другой порт.")
+        TG_MARKER.touch(exist_ok=True)
+        self._tg_proc = subprocess.Popen([str(TG_EXE), "--portable"], cwd=TG_DIR,
+                                         stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL,
+                                         stderr=subprocess.DEVNULL, creationflags=NOWIN)
+        deadline = time.monotonic() + 12
+        while time.monotonic() < deadline:
+            if self._tg_proc.poll() is not None:
+                raise RuntimeError(f"Telegram WS Proxy завершился при запуске (код {self._tg_proc.returncode}). Проверьте TgWsProxy_data/proxy.log.")
+            if self._tg_port_open(config["host"], config["port"]):
+                return self.tg_proxy_state()
+            time.sleep(0.25)
+        self.stop_tg_proxy()
+        raise RuntimeError("Telegram WS Proxy не открыл локальный порт за 12 секунд. Проверьте TgWsProxy_data/proxy.log.")
+
+    def stop_tg_proxy(self):
+        process = self._tg_process()
+        if process:
+            try:
+                process.terminate()
+                process.wait(timeout=5)
+            except (psutil.TimeoutExpired, psutil.NoSuchProcess):
+                try:
+                    process.kill()
+                except psutil.NoSuchProcess:
+                    pass
+        self._tg_proc = None
+        return self.tg_proxy_state()
+
+    def open_tg_proxy(self):
+        state = self.tg_proxy_state()
+        if not state["running"]:
+            raise RuntimeError("Сначала запустите Telegram WS Proxy")
+        os.startfile(state["link"])
+        return True
 
     def traffic(self):
         c = psutil.net_io_counters()
@@ -448,3 +566,4 @@ if __name__ == "__main__":
                           height=640, min_size=(760, 560), background_color="#000000")
     webview.start()
     api.menu_stop()
+    api.stop_tg_proxy()
