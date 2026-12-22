@@ -138,9 +138,10 @@ class Api:
     def tg_proxy_state(self):
         config = self._tg_config()
         process = self._tg_process()
-        running = bool(process and self._tg_port_open(config["host"], config["port"]))
+        ready = bool(process and self._tg_port_open(config["host"], config["port"]))
+        running = process is not None
         link = f"tg://proxy?server={config['host']}&port={config['port']}&secret=dd{config['secret']}"
-        return {"available": TG_EXE.is_file(), "running": running,
+        return {"available": TG_EXE.is_file(), "running": running, "ready": ready,
                 "host": config["host"], "port": config["port"],
                 "secret": config["secret"], "link": link,
                 "error": "" if TG_EXE.is_file() else f"Не найден файл: {TG_EXE}"}
@@ -202,8 +203,8 @@ class Api:
 
     def open_tg_proxy(self):
         state = self.tg_proxy_state()
-        if not state["running"]:
-            raise RuntimeError("Сначала запустите Telegram WS Proxy")
+        if not state["ready"]:
+            raise RuntimeError("Telegram WS Proxy ещё не готов. Дождитесь открытия локального порта.")
         os.startfile(state["link"])
         return True
 
