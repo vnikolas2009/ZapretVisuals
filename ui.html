@@ -407,7 +407,7 @@ document.addEventListener('pointerup',()=>{if(lensTarget?.tagName==='BUTTON')len
 addEventListener('pywebviewready',async()=>{
   api=pywebview.api;S=await api.state();
   if(!S.strategies.includes(S.conf.strategy))S.conf.strategy=S.strategies[0];
-  $('#file').append(...S.lists.map(n=>el('option',n)));await load();themes();plot([]);
+  $('#file').append(...S.lists.map(n=>el('option',n)));await refreshNetwork();themes();plot([]);
   $('#auto').checked=!!S.conf.auto;$('#calm').checked=!!S.conf.calm;paint();await service();
   if(S.conf.auto&&!S.running)lock(connect);
 });
