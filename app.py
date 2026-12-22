@@ -79,8 +79,9 @@ class Api:
             active = files.get(f"ACTIVE_{kind}_UDP")
             data = active.read_bytes() if active else None
             fakes[kind] = next((n for n, p in files.items() if not n.startswith("ACTIVE_") and p.read_bytes() == data), "")
-        src = (ROOT / "service.bat").read_text("utf-8", errors="ignore")
-        menu = re.findall(r'"%menu_choice%"=="([1-9]\d*)" goto (\w+)', src)
+        service_file = ROOT / "service.bat"
+        src = service_file.read_text("utf-8", errors="ignore") if service_file.is_file() else ""
+        menu = re.findall(r'if\s+"%menu_choice%"=="([1-9]\d*)"\s+goto\s+(\w+)', src, re.I)
         return {"game": game, "updates": (ROOT / "utils" / "check_updates.enabled").exists(),
                 "fakes": fakes, "files": sorted(n for n in files if not n.startswith("ACTIVE_")), "menu": menu}
 
@@ -309,7 +310,7 @@ class Api:
         if mode == "none":
             if current.strip() and current.strip() != "203.0.113.113/32":
                 backup.write_text(current, encoding="utf-8")
-            path.write_text("203.0.113.113/32\\n", encoding="utf-8")
+            path.write_text("203.0.113.113/32\n", encoding="utf-8")
         elif mode == "any":
             path.write_text("", encoding="utf-8")
         else:
