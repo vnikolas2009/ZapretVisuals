@@ -1,0 +1,44 @@
+name: Build Windows EXE
+
+on:
+  workflow_dispatch:
+  push:
+    branches:
+      - gui
+    paths:
+      - "app.py"
+      - "ui.html"
+      - "build.bat"
+      - ".github/workflows/build-exe.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: windows-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      - name: Install dependencies
+        run: |
+          python -m pip install --upgrade pip
+          python -m pip install pywebview pyinstaller psutil
+
+      - name: Build EXE
+        run: |
+          python -m PyInstaller --clean --noconfirm --onefile --noconsole --uac-admin --name ZapretVisuals --add-data "ui.html;." --distpath . app.py
+
+      - name: Upload EXE
+        uses: actions/upload-artifact@v4
+        with:
+          name: ZapretVisuals-windows
+          path: ZapretVisuals.exe
+          if-no-files-found: error
+          retention-days: 14
