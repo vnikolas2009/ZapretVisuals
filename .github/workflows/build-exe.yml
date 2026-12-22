@@ -12,7 +12,7 @@ on:
       - ".github/workflows/build-exe.yml"
 
 permissions:
-  contents: read
+  contents: write
 
 jobs:
   build:
@@ -35,10 +35,14 @@ jobs:
         run: |
           python -m PyInstaller --clean --noconfirm --onefile --noconsole --uac-admin --name ZapretVisuals --add-data "ui.html;." --distpath . app.py
 
-      - name: Upload EXE
-        uses: actions/upload-artifact@v4
+      - name: Publish GitHub Release
+        uses: softprops/action-gh-release@v2
         with:
-          name: ZapretVisuals-windows
-          path: ZapretVisuals.exe
-          if-no-files-found: error
-          retention-days: 14
+          tag_name: gui-build-${{ github.run_number }}
+          name: ZapretVisuals GUI build #${{ github.run_number }}
+          body: |
+            Автоматическая Windows-сборка ветки gui.
+            Это предварительный релиз; файл ZapretVisuals.exe собран GitHub Actions.
+          prerelease: true
+          files: ZapretVisuals.exe
+          fail_on_unmatched_files: true
