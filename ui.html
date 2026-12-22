@@ -111,7 +111,7 @@ body.calm *,body.calm::before{animation:none!important;transition:none!important
   <div class="card"><div class="hero"><span>Скорость всего ПК: <b id="down">0</b> ↓ <span id="up" class="mute"></span></span><span id="uptime" class="mute"></span></div><svg viewBox="0 0 560 90" preserveAspectRatio="none"><path id="area" fill="var(--blue)" opacity=".14"/><path id="graph" fill="none" stroke="var(--blue)" stroke-width="2"/></svg><p id="total" class="mute"></p></div>
   <div id="pings"></div>
 </section>
-<section><div class="page-head"><p class="eyebrow">Подключение</p><h1>Стратегии</h1><p>Выберите способ обработки сетевого трафика.</p></div><div id="root-error" class="row bad" hidden></div><button id="choose-root" hidden>Выбрать папку Zapret</button><div id="strats"></div></section>
+<section><div class="page-head"><p class="eyebrow">Подключение</p><h1>Стратегии</h1><p>Выберите способ обработки сетевого трафика.</p></div><div id="root-error" class="row bad" hidden></div><div id="strats"></div></section>
 <section><div class="page-head"><p class="eyebrow">Диагностика</p><h1>Тесты стратегий</h1><p>Сравните доступность сервисов и время ответа.</p></div>
   <button id="all">Проверить все стратегии</button> <button id="cancel">Остановить</button>
   <div id="bar"></div><div id="results" class="mute">Во время проверки обход перезапускается. Это займёт несколько минут.</div>
@@ -162,14 +162,14 @@ function paint(){
   document.body.classList.toggle('calm',!!S.conf.calm);
   $('#status').textContent=S.running?'Подключено':'Отключено';
   $('#power').textContent=S.running?'Выключить':'Включить';
-  $('#current').textContent=!S.root_ok?'Не найдена корректная папка Zapret':!S.admin?'Нет прав администратора — перезапустите EXE от имени администратора':(S.conf.strategy||'Выберите стратегию');
-  $('#root-error').hidden=!!S.root_ok;$('#root-error').textContent=S.root_error||'Не найдена папка Zapret';$('#choose-root').hidden=!!S.root_ok;
+  $('#current').textContent=!S.root_ok?'Встроенный Zapret не найден':!S.admin?'Нет прав администратора — перезапустите EXE от имени администратора':(S.conf.strategy||'Выберите стратегию');
+  $('#root-error').hidden=!!S.root_ok;$('#root-error').textContent=S.root_error||'В комплекте приложения отсутствуют файлы Zapret';
   $('#strats').replaceChildren(...(S.strategies.length?S.strategies.map(n=>{
     const r=el('div','','row'+(n===S.conf.strategy?' sel':'')),b=el('button','Выбрать');
     r.append(el('span',n),b);
     b.onclick=()=>lock(async()=>{S.conf.strategy=n;await api.save_conf(S.conf);if(S.running)await connect();toast('Стратегия выбрана')});
     return r;
-  }):[el('div',!S.root_ok?'Не найдена папка Zapret. Выберите папку с service.bat, general*.bat и bin\\winws2.exe.': 'В корневой папке не найдены стратегии general*.bat.','row')]));
+  }):[el('div',!S.root_ok?'В комплекте приложения не найдены файлы Zapret. Переустановите приложение из полного ZIP-архива.': 'В папке zapret не найдены стратегии general*.bat.','row')]));
 }
 async function lock(job){
   if(busy)return;busy=true;document.body.classList.add('busy');$('#power').disabled=$('#all').disabled=true;
@@ -185,18 +185,6 @@ async function connect(){
   } catch(e) { toast(e.message||String(e)); }
 }
 $('#power').onclick=()=>lock(async()=>{if(S.running){await api.stop();hist={};plot([])}else await connect()});
-$('#choose-root').onclick=async()=>{
-  const b=$('#choose-root');b.disabled=true;
-  try{
-    const result=await api.choose_root();
-    if(result.cancelled)return;
-    S=await api.state();paint();
-    try{await refreshNetwork()}catch(e){$('#net-status').textContent='Ошибка загрузки сетевых списков: '+e.message}
-    try{await service()}catch(e){$('#menu').replaceChildren(el('div','Не удалось загрузить настройки service.bat: '+e.message,'row bad'))}
-    toast('Папка Zapret подключена');
-  }catch(e){$('#root-error').hidden=false;$('#root-error').textContent=e.message;toast('Ошибка выбора папки')}
-  finally{b.disabled=false}
-};
 $('#cancel').onclick=()=>stopTest=true;
 $('#all').onclick=()=>lock(async()=>{
   stopTest=false;const done=[],was=S.running;
