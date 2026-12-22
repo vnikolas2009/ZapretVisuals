@@ -15,7 +15,7 @@
 :root[data-t=ember]{--bg:#211d1a;--surface:#2b2521;--surface-2:#352d28;--surface-hover:#41362f;--line:#4a3e36;--text:#f2ece6;--mute:#b8a99d;--subtle:#8d7e73;--blue:#e8ad7b;--green:#a6c58e;--bad:#e58b83;--a2:#d18b70;color-scheme:dark}
 :root[data-t=moss]{--bg:#19211d;--surface:#222c26;--surface-2:#2a362f;--surface-hover:#344239;--line:#3b4a40;--text:#edf2ed;--mute:#a6b5a9;--subtle:#7e9283;--blue:#a8cd91;--green:#91c69d;--bad:#df9089;--a2:#80b9a2;color-scheme:dark}
 :root[data-t=paper]{--bg:#f1f2f4;--surface:#ffffff;--surface-2:#f6f7f9;--surface-hover:#e9edf2;--line:#dce1e8;--text:#202630;--mute:#586474;--subtle:#7b8795;--blue:#315fc4;--green:#28794c;--bad:#b43e3b;--a2:#526eaa;color-scheme:light}
-*{box-sizing:border-box;margin:0}
+*{box-sizing:border-box;margin:0}[hidden]{display:none!important}
 body{height:100vh;min-width:720px;display:flex;gap:0;padding:0;background:var(--bg);color:var(--text);font:14px/1.45 -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;overflow:hidden}
 button,select,input,textarea{font:inherit}
 nav{width:218px;flex:0 0 218px;padding:22px 12px 16px;position:relative;background:var(--surface);border-right:1px solid var(--line);display:flex;flex-direction:column;gap:4px}
@@ -111,7 +111,7 @@ body.calm *,body.calm::before{animation:none!important;transition:none!important
   <div class="card"><div class="hero"><span>Скорость всего ПК: <b id="down">0</b> ↓ <span id="up" class="mute"></span></span><span id="uptime" class="mute"></span></div><svg viewBox="0 0 560 90" preserveAspectRatio="none"><path id="area" fill="var(--blue)" opacity=".14"/><path id="graph" fill="none" stroke="var(--blue)" stroke-width="2"/></svg><p id="total" class="mute"></p></div>
   <div id="pings"></div>
 </section>
-<section><div class="page-head"><p class="eyebrow">Подключение</p><h1>Стратегии</h1><p>Выберите способ обработки сетевого трафика.</p></div><div id="strats"></div></section>
+<section><div class="page-head"><p class="eyebrow">Подключение</p><h1>Стратегии</h1><p>Выберите способ обработки сетевого трафика.</p></div><div id="root-error" class="row bad" hidden></div><button id="choose-root" hidden>Выбрать папку Zapret</button><div id="strats"></div></section>
 <section><div class="page-head"><p class="eyebrow">Диагностика</p><h1>Тесты стратегий</h1><p>Сравните доступность сервисов и время ответа.</p></div>
   <button id="all">Проверить все стратегии</button> <button id="cancel">Остановить</button>
   <div id="bar"></div><div id="results" class="mute">Во время проверки обход перезапускается. Это займёт несколько минут.</div>
@@ -121,7 +121,7 @@ body.calm *,body.calm::before{animation:none!important;transition:none!important
   <div class="card net-panel">
     <div class="net-toolbar">
       <label id="net-file-wrap">Файл списка <select id="net-file"></select></label>
-      <label id="net-mode-wrap" hidden>Режим IPSet <select id="net-mode"><option value="loaded">Загруженный список</option><option value="none">Блокировать всё</option><option value="any">Разрешить всё</option></select></label>
+      <label id="net-mode-wrap" hidden>Режим IPSet <select id="net-mode"><option value="loaded">По списку</option><option value="none">Выключен</option><option value="any">Все IP</option></select></label>
       <span id="net-count" class="mute"></span>
     </div>
     <p id="net-help" class="net-help"></p>
@@ -162,13 +162,14 @@ function paint(){
   document.body.classList.toggle('calm',!!S.conf.calm);
   $('#status').textContent=S.running?'Подключено':'Отключено';
   $('#power').textContent=S.running?'Выключить':'Включить';
-  $('#current').textContent=!S.root_ok?'Не найдена папка Zapret: нужны service.bat и general*.bat':!S.bin_ok?'Не найдена папка bin рядом с ZapretVisuals':!S.admin?'Нет прав администратора — перезапустите EXE от имени администратора':(S.conf.strategy||'Выберите стратегию');
+  $('#current').textContent=!S.root_ok?'Не найдена корректная папка Zapret':!S.admin?'Нет прав администратора — перезапустите EXE от имени администратора':(S.conf.strategy||'Выберите стратегию');
+  $('#root-error').hidden=!!S.root_ok;$('#root-error').textContent=S.root_error||'Не найдена папка Zapret';$('#choose-root').hidden=!!S.root_ok;
   $('#strats').replaceChildren(...(S.strategies.length?S.strategies.map(n=>{
     const r=el('div','','row'+(n===S.conf.strategy?' sel':'')),b=el('button','Выбрать');
     r.append(el('span',n),b);
     b.onclick=()=>lock(async()=>{S.conf.strategy=n;await api.save_conf(S.conf);if(S.running)await connect();toast('Стратегия выбрана')});
     return r;
-  }):[el('div',!S.root_ok?'Не найдена папка Zapret. Поместите ZapretVisuals рядом с service.bat и general*.bat.': 'В корневой папке не найдены стратегии general*.bat.','row')]));
+  }):[el('div',!S.root_ok?'Не найдена папка Zapret. Выберите папку с service.bat, general*.bat и bin\\winws2.exe.': 'В корневой папке не найдены стратегии general*.bat.','row')]));
 }
 async function lock(job){
   if(busy)return;busy=true;document.body.classList.add('busy');$('#power').disabled=$('#all').disabled=true;
@@ -184,17 +185,31 @@ async function connect(){
   } catch(e) { toast(e.message||String(e)); }
 }
 $('#power').onclick=()=>lock(async()=>{if(S.running){await api.stop();hist={};plot([])}else await connect()});
+$('#choose-root').onclick=async()=>{
+  const b=$('#choose-root');b.disabled=true;
+  try{
+    const result=await api.choose_root();
+    if(result.cancelled)return;
+    S=await api.state();paint();
+    try{await refreshNetwork()}catch(e){$('#net-status').textContent='Ошибка загрузки сетевых списков: '+e.message}
+    try{await service()}catch(e){$('#menu').replaceChildren(el('div','Не удалось загрузить настройки service.bat: '+e.message,'row bad'))}
+    toast('Папка Zapret подключена');
+  }catch(e){$('#root-error').hidden=false;$('#root-error').textContent=e.message;toast('Ошибка выбора папки')}
+  finally{b.disabled=false}
+};
 $('#cancel').onclick=()=>stopTest=true;
 $('#all').onclick=()=>lock(async()=>{
   stopTest=false;const done=[],was=S.running;
   for(const [i,n] of S.strategies.entries()){
     if(stopTest)break;
     toast('Проверяю: '+n);
-    const res=await api.test(n),ok=(res||[]).filter(x=>x[1]!==null);
-    done.push({n,score:ok.length,total:res?res.length:5,ms:ok.length?Math.round(ok.reduce((a,x)=>a+x[1],0)/ok.length):1e9});
+    let res=null,error='';
+    try{res=await api.test(n)}catch(e){error=e.message||String(e)}
+    const ok=(res||[]).filter(x=>x[1]!==null);
+    done.push({n,score:ok.length,total:res?res.length:5,ms:ok.length?Math.round(ok.reduce((a,x)=>a+x[1],0)/ok.length):1e9,error});
     done.sort((a,b)=>b.score-a.score||a.ms-b.ms);
     $('#results').replaceChildren(...done.map(d=>{const r=el('div','','row'),b=el('button','Выбрать');
-      r.append(el('span',d.n),el('b',`${d.score} из ${d.total}`+(d.score?`, ${d.ms} мс`:''),d.score===d.total?'ok':'bad'),b);
+      r.append(el('span',d.n+(d.error?' — '+d.error:'')),el('b',d.error?'Ошибка':`${d.score} из ${d.total}`+(d.score?`, ${d.ms} мс`:''),d.error||d.score!==d.total?'bad':'ok'),b);
       b.onclick=()=>lock(async()=>{S.conf.strategy=d.n;await api.save_conf(S.conf);await connect();toast('Стратегия включена')});return r}));
     $('#bar').style.width=(i+1)/S.strategies.length*100+'%';
   }
@@ -224,7 +239,7 @@ async function loadNetworkText(){
  $('#net-mode-wrap').hidden=netKind!=='ipset';
  $('#net-update').hidden=netKind!=='ipset';
  $('#net-mode').value=netState.ipset_mode;
- $('#net-count').textContent=netKind==='hosts'?netState.hosts_path:(netLoadedText.split(/\\r?\\n/).filter(x=>x.trim()&&!x.trim().startsWith('#')).length+' записей');
+ $('#net-count').textContent=netKind==='hosts'?netState.hosts_path:(netLoadedText.split(/\r?\n/).filter(x=>x.trim()&&!x.trim().startsWith('#')).length+' записей');
  $('#net-status').textContent=netKind==='ipset'?'Режим: '+({loaded:'загруженный список',none:'блокировать всё',any:'разрешить всё'}[netState.ipset_mode]):'';
 }
 document.querySelectorAll('[data-net]').forEach(b=>b.onclick=async()=>{
@@ -269,7 +284,7 @@ $('#net-update').onclick=async()=>{
 };
 $('#net-search').oninput=e=>{
  const q=e.target.value.trim().toLowerCase(),text=$('#net-editor').value.toLowerCase();
- if(!q){$('#net-count').textContent=netKind==='hosts'?netState.hosts_path:(netLoadedText.split(/\\r?\\n/).filter(x=>x.trim()&&!x.trim().startsWith('#')).length+' записей');return}
+ if(!q){$('#net-count').textContent=netKind==='hosts'?netState.hosts_path:(netLoadedText.split(/\r?\n/).filter(x=>x.trim()&&!x.trim().startsWith('#')).length+' записей');return}
  const at=text.indexOf(q);
  $('#net-count').textContent=at<0?'Совпадений нет':'Найдено совпадение';
  if(at>=0){$('#net-editor').focus();$('#net-editor').setSelectionRange(at,at+q.length)}
@@ -277,7 +292,7 @@ $('#net-search').oninput=e=>{
 
 for(const k of ['auto','calm'])$('#'+k).onchange=async e=>{S.conf[k]=e.target.checked;await api.save_conf(S.conf);paint()};
 $('#folder').onclick=()=>api.open_folder();
-const NAMES={service_install:'Установить как службу',service_remove:'Удалить службы',service_status:'Статус службы',game_switch:'Game Filter (меню)',ipset_switch:'Режим IPSet',check_updates_switch:'Автообновление (меню)',replace_active_fakes:'Замена фейков (меню)',ipset_update:'Обновить список IPSet',hosts_update:'Обновить файл hosts',service_check_updates:'Проверить обновления',service_diagnostics:'Диагностика',run_tests:'Тесты из service.bat'};
+const NAMES={youtube_ws_switch:'YouTube WS',service_install:'Установить как службу',service_remove:'Удалить службы',service_status:'Статус службы',game_switch:'Game Filter (меню)',ipset_switch:'Режим IPSet',check_updates_switch:'Автообновление (меню)',replace_active_fakes:'Замена фейков (меню)',ipset_update:'Обновить список IPSet',hosts_update:'Обновить файл hosts',service_check_updates:'Проверить обновления',service_diagnostics:'Диагностика',run_tests:'Тесты из service.bat'};
 let timer;
 async function service(){
   const v=await api.service_state();
@@ -359,10 +374,12 @@ chart.onpointermove=e=>{const r=chart.getBoundingClientRect(),v=speed[Math.round
 
 addEventListener('pywebviewready',async()=>{
   api=pywebview.api;S=await api.state();
-  if(!S.strategies.includes(S.conf.strategy))S.conf.strategy=S.strategies[0];
-  await refreshNetwork();themes();plot([]);
-  $('#auto').checked=!!S.conf.auto;$('#calm').checked=!!S.conf.calm;paint();await service();
-  if(S.conf.auto&&!S.running)lock(connect);
+  if(!S.strategies.includes(S.conf.strategy))S.conf.strategy=S.strategies[0]||'';
+  themes();plot([]);
+  $('#auto').checked=!!S.conf.auto;$('#calm').checked=!!S.conf.calm;paint();
+  try{await refreshNetwork()}catch(e){$('#net-status').textContent='Ошибка загрузки сетевых списков: '+e.message}
+  try{await service()}catch(e){$('#menu').replaceChildren(el('div','Не удалось загрузить настройки service.bat: '+e.message,'row bad'))}
+  if(S.conf.auto&&S.root_ok&&!S.running)lock(connect);
 });
 </script>
 </body></html>
