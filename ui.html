@@ -183,11 +183,11 @@ function paint(){
   }):[el('div',!S.root_ok?'В комплекте приложения не найдены файлы Zapret. Переустановите приложение из полного ZIP-архива.': 'В папке zapret не найдены стратегии general*.bat.','row')]));
 }
 async function refreshTgProxy(){
+  const firstLoad=!tgState;
   tgState=await api.tg_proxy_state();
   $('#tg-status').textContent=!tgState.available?'Не установлен':tgState.ready?'Работает':tgState.running?'Процесс запущен, порт не отвечает':'Отключён';
   $('#tg-info').textContent=tgState.available?('Локальный адрес '+tgState.host+':'+tgState.port):tgState.error;
-  if(document.activeElement!==$('#tg-port'))$('#tg-port').value=String(tgState.port);
-  if(document.activeElement!==$('#tg-secret'))$('#tg-secret').value=tgState.secret;
+  if(firstLoad){$('#tg-port').value=String(tgState.port);$('#tg-secret').value=tgState.secret}
   $('#tg-link').textContent=tgState.link;
   $('#tg-start').disabled=!tgState.available||tgState.running;
   $('#tg-stop').disabled=!tgState.running;
