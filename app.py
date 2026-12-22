@@ -299,6 +299,8 @@ class Api:
         if not content.strip():
             raise ValueError("Сервер вернул пустой IPSet; текущий файл не изменён")
         self.write_network_file("ipset", "", content)
+        # Keep the service.bat restore source in sync with the latest downloaded list.
+        (ROOT / "lists" / "ipset-all.txt.backup").write_text(content, encoding="utf-8")
         return len([x for x in content.splitlines() if x.strip() and not x.lstrip().startswith("#")])
 
     def open_service(self):
