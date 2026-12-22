@@ -117,6 +117,7 @@ button.lens-active::after,.card.lens-active::after,.row.lens-active::after{opaci
 .card,.row{transition:box-shadow .22s ease,border-color .22s ease}
 .card.lens-active,.row.lens-active{border-color:color-mix(in srgb,var(--blue) 45%,var(--line));box-shadow:0 8px 26px color-mix(in srgb,var(--blue) 9%,transparent),inset 0 1px 0 color-mix(in srgb,#fff 8%,transparent)}
 @media(prefers-reduced-motion:reduce){button,.card,.row{transition:none!important}}
+.net-tabs{display:flex;flex-wrap:wrap;gap:7px;margin:0 0 12px}.net-tabs button{min-height:38px}.net-tabs button.active{background:var(--blue);border-color:var(--blue);color:#101827}.net-panel{padding:16px}.net-toolbar{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-bottom:10px}.net-toolbar label{display:flex;align-items:center;gap:9px;color:var(--mute);font-size:12px}.net-help{font-size:12px;color:var(--mute);margin:0 0 10px}.net-panel>input{width:100%;margin-bottom:8px}.net-panel textarea{height:calc(100vh - 390px);min-height:240px;margin:0 0 10px}.net-actions{display:flex;flex-wrap:wrap;gap:8px}.net-actions #net-save{background:var(--blue);border-color:var(--blue);color:#101827}.net-note{font-size:12px;color:var(--mute)}.net-note strong{display:block;color:var(--text);margin-bottom:5px}.net-note p{line-height:1.55}.net-note code{font-family:ui-monospace,Consolas,monospace;color:var(--text)}@media(max-width:740px){.net-panel textarea{height:42vh}.net-toolbar label{width:100%;justify-content:space-between}.net-toolbar select{max-width:65%}}
 </style>
 <body>
 <nav aria-label="Основная навигация"><div class="brand"><div class="brand-mark">Z</div><div class="brand-copy"><strong>Zapret Visuals</strong><span>Панель управления</span></div></div><div class="nav-caption">Рабочее пространство</div><div id="pill"></div></nav>
@@ -131,9 +132,21 @@ button.lens-active::after,.card.lens-active::after,.row.lens-active::after{opaci
   <button id="all">Проверить все стратегии</button> <button id="cancel">Остановить</button>
   <div id="bar"></div><div id="results" class="mute">Во время проверки обход перезапускается. Это займёт несколько минут.</div>
 </section>
-<section><div class="page-head"><p class="eyebrow">Файлы конфигурации</p><h1>Списки</h1><p>Просмотр и редактирование текстовых списков Zapret.</p></div>
-  <select id="file"></select> <button id="save">Сохранить</button>
-  <textarea id="editor" spellcheck="false"></textarea>
+<section><div class="page-head"><p class="eyebrow">Конфигурация сети</p><h1>Сетевые списки</h1><p>Редактирование доменов, IPSet и системного hosts-файла.</p></div>
+  <div class="net-tabs"><button class="active" data-net="list">Пользовательские списки</button><button data-net="ipset">IPSet</button><button data-net="hosts">Hosts</button></div>
+  <div class="card net-panel">
+    <div class="net-toolbar">
+      <label id="net-file-wrap">Файл списка <select id="net-file"></select></label>
+      <label id="net-mode-wrap" hidden>Режим IPSet <select id="net-mode"><option value="loaded">Загруженный список</option><option value="none">Блокировать всё</option><option value="any">Разрешить всё</option></select></label>
+      <span id="net-count" class="mute"></span>
+    </div>
+    <p id="net-help" class="net-help"></p>
+    <input id="net-search" type="text" placeholder="Найти запись…" autocomplete="off">
+    <textarea id="net-editor" spellcheck="false" aria-label="Содержимое сетевого списка"></textarea>
+    <div class="net-actions"><button id="net-save">Сохранить изменения</button><button id="net-refresh">Обновить данные</button><button id="net-update" hidden>Скачать актуальный IPSet</button></div>
+    <p id="net-status" class="mute" role="status"></p>
+  </div>
+  <div class="card net-note"><strong>Резервные копии</strong><p>Перед сохранением создаётся копия исходного файла с расширением <code>.bak</code>. Для IPSet также сохраняется резервная копия, используемая режимами service.bat.</p></div>
 </section>
 <section><div class="page-head"><p class="eyebrow">Конфигурация</p><h1>Настройки</h1><p>Параметры фильтрации, фейков и системных команд.</p></div><p class="group-label">Запуск и поведение</p>
   <label class="row">Включать обход при запуске <input type="checkbox" id="auto"></label>
@@ -156,7 +169,7 @@ const $=s=>document.querySelector(s), el=(tag,text,cls)=>{const e=document.creat
 let api,S,busy=false,stopTest=false;
 const toast=t=>{$('#toast').textContent=t;$('#toast').classList.add('on');setTimeout(()=>$('#toast').classList.remove('on'),2200)};
 const ICONS=['M3 11l9-8 9 8M5 10v10h14V10','M12 3l9 5-9 5-9-5zM3 13l9 5 9-5','M3 12h4l3-7 4 14 3-7h4','M8 6h12M8 12h12M8 18h12M4 6h0M4 12h0M4 18h0','M4 7h9M17 7h3M4 17h3M11 17h9M15 5v4M9 15v4','M12 3a9 9 0 100 18c2 0 1-3 3-3h3c2 0 3-2 3-4 0-6-4-11-9-11zM8 10h0M12 7h0M16 10h0'];
-['Главная','Стратегии','Тесты','Списки','Настройки','Темы'].forEach((name,i)=>{
+['Главная','Стратегии','Тесты','Сетевые списки','Настройки','Темы'].forEach((name,i)=>{
   const b=el('button');b.innerHTML=`<svg viewBox="0 0 24 24"><path d="${ICONS[i]}"/></svg>${name}`;$('nav').append(b);
   b.onclick=()=>{$('#pill').style.transform=`translateY(${i*42}px)`;document.querySelectorAll('section').forEach((s,j)=>s.classList.toggle('on',i===j))};
 });
@@ -201,9 +214,71 @@ $('#all').onclick=()=>lock(async()=>{
   }
   if(was)await connect();
 });
-const load=async()=>$('#editor').value=$('#file').value?await api.read_list($('#file').value):'';
-$('#file').onchange=load;
-$('#save').onclick=async()=>{if(!$('#file').value)return;await api.write_list($('#file').value,$('#editor').value);toast('Сохранено. Перезапустите обход')};
+let netKind='list',netState=null,netLoadedText='';
+const netHelp={
+ list:'По одному домену или IP в строке. Строки, начинающиеся с #, считаются комментариями.',
+ ipset:'Поддерживаются IPv4, IPv6 и CIDR (например, 203.0.113.0/24). Некорректные строки не сохраняются.',
+ hosts:'Формат: IP-адрес, пробел, домен. Например: 0.0.0.0 example.com. Существующие системные записи сохраняются только если оставить их в редакторе.'
+};
+async function refreshNetwork(){
+ netState=await api.network_state();
+ const sel=$('#net-file'),old=sel.value;
+ sel.replaceChildren(...netState.lists.map(n=>{const o=el('option',n);o.value=n;return o}));
+ if(netState.lists.includes(old))sel.value=old;
+ await loadNetworkText();
+}
+async function loadNetworkText(){
+ if(!netState)await refreshNetwork();
+ const name=$('#net-file').value;
+ netLoadedText=netKind==='list'?(name?await api.read_network_file('list',name):''):netKind==='ipset'?netState.ipset:netState.hosts;
+ $('#net-editor').value=netLoadedText;
+ $('#net-search').value='';
+ $('#net-help').textContent=netHelp[netKind];
+ $('#net-file-wrap').hidden=netKind!=='list';
+ $('#net-mode-wrap').hidden=netKind!=='ipset';
+ $('#net-update').hidden=netKind!=='ipset';
+ $('#net-mode').value=netState.ipset_mode;
+ $('#net-count').textContent=netKind==='hosts'?netState.hosts_path:(netLoadedText.split(/\\r?\\n/).filter(x=>x.trim()&&!x.trim().startsWith('#')).length+' записей');
+ $('#net-status').textContent=netKind==='ipset'?'Режим: '+({loaded:'загруженный список',none:'блокировать всё',any:'разрешить всё'}[netState.ipset_mode]):'';
+}
+document.querySelectorAll('[data-net]').forEach(b=>b.onclick=async()=>{
+ netKind=b.dataset.net;
+ document.querySelectorAll('[data-net]').forEach(x=>x.classList.toggle('active',x===b));
+ await loadNetworkText();
+});
+$('#net-file').onchange=loadNetworkText;
+$('#net-save').onclick=async()=>{
+ try{
+  const name=$('#net-file').value;
+  if(netKind==='list'&&!name)return;
+  await api.write_network_file(netKind,name,$('#net-editor').value);
+  netLoadedText=$('#net-editor').value;
+  $('#net-status').textContent='Сохранено. Создана резервная копия.';
+  toast('Файл сохранён');
+  await refreshNetwork();
+ }catch(e){$('#net-status').textContent='Ошибка: '+e.message;toast('Не удалось сохранить файл')}
+};
+$('#net-refresh').onclick=async()=>{await refreshNetwork();toast('Данные перечитаны с диска')};
+$('#net-mode').onchange=async()=>{
+ try{
+  const mode=await api.set_ipset_mode($('#net-mode').value);
+  await refreshNetwork();
+  $('#net-status').textContent='Режим IPSet: '+mode+'. Для применения перезапустите обход.';
+  toast('Режим IPSet изменён');
+ }catch(e){$('#net-mode').value=netState.ipset_mode;$('#net-status').textContent='Ошибка: '+e.message;toast('Не удалось изменить режим')}
+};
+$('#net-update').onclick=async()=>{
+ const b=$('#net-update');b.disabled=true;b.textContent='Загрузка…';
+ try{const n=await api.update_ipset();await refreshNetwork();$('#net-status').textContent='IPSet обновлён: '+n+' записей. Режим установлен по содержимому файла.';toast('IPSet обновлён')}
+ catch(e){$('#net-status').textContent='Ошибка обновления: '+e.message;toast('Не удалось обновить IPSet')}
+ finally{b.disabled=false;b.textContent='Скачать актуальный IPSet'}
+};
+$('#net-search').oninput=e=>{
+ const q=e.target.value.trim().toLowerCase(),lines=$('#net-editor').value.split(/\\r?\\n/);
+ if(!q){$('#net-editor').value=netLoadedText;return}
+ $('#net-editor').value=lines.filter(x=>x.toLowerCase().includes(q)).join('\\n');
+};
+
 for(const k of ['auto','calm'])$('#'+k).onchange=async e=>{S.conf[k]=e.target.checked;await api.save_conf(S.conf);paint()};
 $('#folder').onclick=()=>api.open_folder();
 const NAMES={service_install:'Установить как службу',service_remove:'Удалить службы',service_status:'Статус службы',game_switch:'Game Filter (меню)',ipset_switch:'Режим IPSet',check_updates_switch:'Автообновление (меню)',replace_active_fakes:'Замена фейков (меню)',ipset_update:'Обновить список IPSet',hosts_update:'Обновить файл hosts',service_check_updates:'Проверить обновления',service_diagnostics:'Диагностика',run_tests:'Тесты из service.bat'};
