@@ -102,7 +102,7 @@ body.calm *,body.calm::before{animation:none!important;transition:none!important
 @media(max-width:740px){body{min-width:0;flex-direction:column}nav{width:100%;flex:0 0 auto;min-height:auto;padding:8px;display:flex;flex-direction:row;align-items:center;overflow-x:auto;border-right:0;border-bottom:1px solid var(--line)}.brand,.nav-caption{display:none}#pill{display:none}nav button{width:auto;min-width:max-content;height:42px;padding:0 11px}main{padding:18px 14px}.hero{align-items:flex-start}h1{font-size:24px}}
 
 /* Quiet, lightweight bubble feedback */
-button,.card,.row{isolation:isolate}
+button,.card,.row{position:relative;overflow:hidden;isolation:isolate}
 .bubble{position:absolute;z-index:-1;display:block;width:8px;height:8px;margin:-4px 0 0 -4px;border-radius:50%;pointer-events:none;background:color-mix(in srgb,var(--blue) 60%,transparent);box-shadow:0 0 12px color-mix(in srgb,var(--blue) 32%,transparent);animation:bubble-rise .68s ease-out forwards}
 .bubble::before,.bubble::after{content:"";position:absolute;width:4px;height:4px;border-radius:50%;background:color-mix(in srgb,var(--blue) 50%,transparent)}
 .bubble::before{left:-7px;top:5px;animation:bubble-side .58s ease-out forwards}
