@@ -188,7 +188,7 @@ class Api:
             raise FileNotFoundError(f"Стратегия не найдена: {name}")
         self.stop()
         strategy = ROOT / name
-        proc = subprocess.Popen(["cmd.exe", "/d", "/c", "call", str(strategy)], cwd=ROOT,
+        proc = subprocess.Popen(["cmd.exe", "/d", "/c", f'call "{strategy}"'], cwd=ROOT,
                                 stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL,
                                 stderr=subprocess.DEVNULL, creationflags=NOWIN)
         for _ in range(30):
