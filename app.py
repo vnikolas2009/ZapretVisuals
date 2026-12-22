@@ -4,8 +4,10 @@ from pathlib import Path
 import psutil
 import webview
 
-ROOT = Path(sys.executable if getattr(sys, "frozen", False) else __file__).resolve().parent
-UI = Path(getattr(sys, "_MEIPASS", ROOT)) / "ui.html"
+APP_DIR = Path(sys.executable if getattr(sys, "frozen", False) else __file__).resolve().parent
+# In onedir builds the executable is placed in ZapretVisuals/ inside the Zapret folder.
+ROOT = APP_DIR.parent if (APP_DIR.parent / "service.bat").is_file() else APP_DIR
+UI = Path(getattr(sys, "_MEIPASS", APP_DIR)) / "ui.html"
 CONF = ROOT / "gui.json"
 NOWIN = 0x08000000
 TARGETS = {
