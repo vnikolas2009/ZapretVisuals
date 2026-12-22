@@ -228,7 +228,7 @@ async function loadNetworkText(){
  $('#net-update').hidden=netKind!=='ipset';
  $('#net-mode').value=netState.ipset_mode;
  $('#net-count').textContent=netKind==='hosts'?netState.hosts_path:(netLoadedText.split(/\r?\n/).filter(x=>x.trim()&&!x.trim().startsWith('#')).length+' записей');
- $('#net-status').textContent=netKind==='ipset'?'Режим: '+({loaded:'загруженный список',none:'блокировать всё',any:'разрешить всё'}[netState.ipset_mode]):'';
+ $('#net-status').textContent=netKind==='ipset'?'Режим: '+({loaded:'По списку',none:'Выключен',any:'Все IP'}[netState.ipset_mode]):'';
 }
 document.querySelectorAll('[data-net]').forEach(b=>b.onclick=async()=>{
  netKind=b.dataset.net;
