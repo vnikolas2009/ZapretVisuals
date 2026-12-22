@@ -204,7 +204,7 @@ class Api:
             mode = "none"
         else:
             mode = "loaded"
-        hosts = Path(os.environ.get("SystemRoot", r"C:\\Windows")) / "System32" / "drivers" / "etc" / "hosts"
+        hosts = Path(os.environ.get("SystemRoot", r"C:\Windows")) / "System32" / "drivers" / "etc" / "hosts"
         return {"lists": list_files, "ipset": raw, "ipset_mode": mode,
                 "ipset_backup": backup.exists(), "hosts_path": str(hosts),
                 "hosts": hosts.read_text("utf-8-sig", errors="replace") if hosts.exists() else ""}
@@ -217,7 +217,7 @@ class Api:
         if kind == "ipset":
             return ROOT / "lists" / "ipset-all.txt"
         if kind == "hosts":
-            return Path(os.environ.get("SystemRoot", r"C:\\Windows")) / "System32" / "drivers" / "etc" / "hosts"
+            return Path(os.environ.get("SystemRoot", r"C:\Windows")) / "System32" / "drivers" / "etc" / "hosts"
         raise ValueError("Неизвестный тип файла")
 
     @staticmethod
@@ -227,7 +227,7 @@ class Api:
             backup = path.with_name(path.name + backup_suffix)
             backup.write_bytes(path.read_bytes())
         temp = path.with_name(path.name + ".zapret-tmp")
-        temp.write_text(content, encoding="utf-8", newline="\\n")
+        temp.write_text(content, encoding="utf-8", newline="\n")
         os.replace(temp, path)
 
     def read_network_file(self, kind, name=""):
