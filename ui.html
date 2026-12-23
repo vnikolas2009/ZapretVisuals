@@ -233,6 +233,16 @@ nav button.active{border-color:color-mix(in srgb,var(--blue) 35%,var(--line));ba
 @media(max-width:740px){nav{width:100%;flex-basis:auto;padding:8px}.brand,.brand-meta,.nav-caption{display:none}main{padding:18px 14px}section{max-width:none}}
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 
+
+.settings-overview{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin:16px 0 24px}
+.settings-tile{position:relative;min-width:0;padding:16px 18px 15px;border:1px solid var(--line);border-radius:13px;background:linear-gradient(145deg,color-mix(in srgb,var(--blue) 7%,var(--surface)),var(--surface) 72%);overflow:hidden}
+.settings-tile:before{content:"";position:absolute;top:0;left:0;width:34px;height:2px;background:var(--blue);opacity:.8}
+.tile-index{display:block;margin-bottom:12px;color:var(--subtle);font-size:9px;font-weight:750;letter-spacing:.13em}
+.settings-tile strong{display:block;font-size:15px;letter-spacing:-.02em}
+.settings-tile p{min-height:34px;margin:5px 0 12px;color:var(--mute);font-size:11px;line-height:1.5}
+.tile-tag{display:inline-flex;align-items:center;padding:5px 8px;border:1px solid var(--line);border-radius:7px;background:var(--surface-2);color:var(--subtle);font-size:9px;font-weight:650}
+@media(max-width:900px){.settings-overview{grid-template-columns:1fr}}
+
 </style>
 <body>
 <nav aria-label="Основная навигация"><div class="brand"><div class="brand-mark">Z</div><div class="brand-copy"><strong>Zapret<br>Visuals</strong><span>NETWORK CONTROL PANEL</span></div></div><div class="brand-meta"><span class="brand-dot"></span><span>Локальное управление</span><span class="brand-version">v1.0.0</span></div><div class="nav-caption">Рабочее пространство</div><div id="pill"></div></nav>
@@ -275,7 +285,12 @@ nav button.active{border-color:color-mix(in srgb,var(--blue) 35%,var(--line));ba
   </div>
   <div class="card net-note"><strong>Резервные копии</strong><p>Перед сохранением создаётся копия исходного файла с расширением <code>.bak</code>. Для IPSet также сохраняется резервная копия, используемая режимами service.bat.</p></div>
 </section>
-<section><div class="page-head"><p class="eyebrow">Конфигурация</p><h1>Настройки</h1><p>Параметры фильтрации, фейков и системных команд.</p></div><div class="inline-tip"><strong>Большинство пользователей могут ничего здесь не менять.</strong> Если не знаете назначение параметра, оставьте значение по умолчанию. Изменения сетевых фильтров могут потребовать перезапуска обхода.</div><p class="group-label">Запуск и поведение</p>
+<section><div class="page-head"><p class="eyebrow">Конфигурация</p><h1>Настройки</h1><p>Параметры фильтрации, фейков и системных команд.</p></div><div class="inline-tip"><strong>Большинство пользователей могут ничего здесь не менять.</strong> Если не знаете назначение параметра, оставьте значение по умолчанию. Изменения сетевых фильтров могут потребовать перезапуска обхода.</div>
+  <div class="settings-overview" aria-label="Разделы настроек">
+    <div class="settings-tile"><span class="tile-index">01 / STARTUP</span><strong>Запуск</strong><p>Автоматический старт и поведение интерфейса.</p><span class="tile-tag">Базовые параметры</span></div>
+    <div class="settings-tile"><span class="tile-index">02 / FILTER</span><strong>Фильтрация</strong><p>Протоколы и порты, которые обрабатывает Game Filter.</p><span class="tile-tag">Сетевые параметры</span></div>
+    <div class="settings-tile"><span class="tile-index">03 / UDP</span><strong>UDP-профили</strong><p>Отдельные шаблоны для Discord и игровых соединений.</p><span class="tile-tag">Дополнительные настройки</span></div>
+  </div><p class="group-label">Запуск и поведение</p>
   <label class="row">Включать обход при запуске <input type="checkbox" id="auto"></label>
   <label class="row">Отключить анимации <input type="checkbox" id="calm"></label>
   <p class="group-label">Фильтрация трафика</p>
