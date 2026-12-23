@@ -609,7 +609,11 @@ if __name__ == "__main__":
         relaunch_as_admin()
         sys.exit(0 if Api.is_admin() else 1)
     api = Api()
-    webview.create_window("Zapret Visuals", str(UI), js_api=api, width=940,
+    try:
+        app_version = (APP_DIR / "VERSION.txt").read_text("utf-8-sig").strip()
+    except OSError:
+        app_version = "dev"
+    webview.create_window(f"Zapret Visuals v{app_version}", str(UI), js_api=api, width=940,
                           height=640, min_size=(760, 560), background_color="#000000")
     webview.start()
     api.menu_stop()
