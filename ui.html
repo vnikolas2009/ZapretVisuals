@@ -207,8 +207,8 @@ button:active,.down{--gel-scale:.965!important}
   <div class="card guide-card" id="start-guide">
     <div class="guide-heading"><div><p class="eyebrow">Быстрый старт</p><h2>Первый запуск — без сложных настроек</h2><p class="mute">Выполните три шага. Остальные параметры можно не трогать.</p></div><span class="guide-mark">3 шага</span></div>
     <div class="guide-steps">
-      <div class="guide-step" id="guide-step-1"><span class="guide-number">1</span><div><strong>Выберите стратегию</strong><p>Это способ, которым Zapret обрабатывает соединения. Если не знаете, какую выбрать, сначала запустите тест.</p></div><button id="guide-strategy">К стратегиям</button></div>
-      <div class="guide-step" id="guide-step-2"><span class="guide-number">2</span><div><strong>Проверьте варианты</strong><p>Программа по очереди проверит стратегии и покажет, какие сервисы открываются лучше.</p></div><button id="guide-test">Запустить тест</button></div>
+      <div class="guide-step" id="guide-step-1"><span class="guide-number">1</span><div><strong>Проверьте стратегии</strong><p>Программа по очереди проверит варианты и покажет, какие сервисы открываются лучше.</p></div><button id="guide-test-start">Запустить тест</button></div>
+      <div class="guide-step" id="guide-step-2"><span class="guide-number">2</span><div><strong>Выберите лучший результат</strong><p>В результатах нажмите «Выбрать» рядом со стратегией, у которой больше доступных серверов.</p></div><button id="guide-results">К результатам</button></div>
       <div class="guide-step" id="guide-step-3"><span class="guide-number">3</span><div><strong>Включите обход</strong><p>Вернитесь на главную и нажмите большую кнопку «Включить». Для запуска нужны права администратора.</p></div><button id="guide-home">На главную</button></div>
     </div>
     <details class="guide-extra"><summary>Что важно знать перед началом?</summary><p>Zapret не является VPN: он не меняет ваш IP-адрес и не шифрует весь интернет-трафик. Результат зависит от провайдера, сети и выбранной стратегии. Если после включения что-то перестало работать, выключите обход и выберите другую стратегию.</p></details>
@@ -278,10 +278,10 @@ const ICONS=['M3 11l9-8 9 8M5 10v10h14V10','M12 3l9 5-9 5-9-5zM3 13l9 5 9-5','M3
 });
 function paint(){
   const ready=S.root_ok&&S.admin&&S.strategies.length>0;
-  $('#guide-step-1').classList.toggle('done',!!S.conf.strategy&&ready);
-  $('#guide-step-2').classList.toggle('done',!!window.lastStrategyTest);
+  $('#guide-step-1').classList.toggle('done',!!window.lastStrategyTest);
+  $('#guide-step-2').classList.toggle('done',!!window.strategyChosenFromTest);
   $('#guide-step-3').classList.toggle('done',!!S.running);
-  const guideText=!S.root_ok?'Не найдены файлы Zapret. Скачайте полный ZIP-архив и распакуйте его заново.':!S.admin?'Нужны права администратора. Закройте программу и подтвердите запрос Windows при запуске.':!S.strategies.length?'Стратегии не найдены. Проверьте комплект файлов программы.':S.running?'Обход включён. Если сервисы не открываются, выключите его и проверьте другие стратегии.':'Выберите стратегию и проверьте её. Затем включите обход.';
+  const guideText=!S.root_ok?'Не найдены файлы Zapret. Скачайте полный ZIP-архив и распакуйте его заново.':!S.admin?'Нужны права администратора. Закройте программу и подтвердите запрос Windows при запуске.':!S.strategies.length?'Стратегии не найдены. Проверьте комплект файлов программы.':S.running?'Обход включён. Если сервисы не открываются, выключите его и проверьте другие стратегии.':!window.lastStrategyTest?'Сначала проверьте стратегии — программа сравнит их автоматически.':!window.strategyChosenFromTest?'Проверка завершена. Выберите лучший результат в списке ниже.':'Стратегия выбрана. Теперь можно включить обход.';
   $('#current').textContent=guideText;
   document.body.classList.toggle('live',S.running);
   document.body.classList.toggle('calm',!!S.conf.calm);
@@ -343,8 +343,8 @@ async function connect(){
   } catch(e) { toast(e.message||String(e)); }
 }
 $('#power').onclick=()=>lock(async()=>{if(S.running){await api.stop();hist={};plot([])}else await connect()});
-$('#guide-test').title='Открыть страницу проверки всех стратегий';
-$('#guide-strategy').title='Открыть список доступных стратегий';
+$('#guide-test-start').title='Начать автоматическую проверку всех стратегий';
+$('#guide-results').title='Открыть страницу с результатами проверки';
 
 $('#cancel').onclick=()=>stopTest=true;
 function renderTestResults(done){
@@ -370,12 +370,12 @@ function renderTestResults(done){
     }else panel.append(el('span',d.error||'Подробные данные отсутствуют','bad'));
     wrap.append(panel);
     detailsButton.onclick=()=>{panel.hidden=!panel.hidden;detailsButton.textContent=panel.hidden?'Подробнее':'Скрыть'};
-    choose.onclick=()=>lock(async()=>{S.conf.strategy=d.n;await api.save_conf(S.conf);await connect();toast('Стратегия включена')});
+    choose.onclick=()=>lock(async()=>{window.strategyChosenFromTest=true;S.conf.strategy=d.n;await api.save_conf(S.conf);await connect();toast('Стратегия выбрана и включена')});
     return wrap;
   }));
 }
 $('#all').onclick=()=>lock(async()=>{
-  stopTest=false;window.lastStrategyTest=false;$('#guide-step-2').classList.remove('done');const done=[],was=S.running;
+  stopTest=false;window.lastStrategyTest=false;window.strategyChosenFromTest=false;$('#guide-step-2').classList.remove('done');const done=[],was=S.running;
   $('#winner').hidden=true;$('#winner').textContent='';
   $('#results').replaceChildren();
   for(const [i,n] of S.strategies.entries()){
@@ -563,8 +563,8 @@ function spring(node,target,draw,from){
   requestAnimationFrame(step);
 }
 const navButtons=[...document.querySelectorAll('nav button')],navSections=[...document.querySelectorAll('main section')];
-$('#guide-strategy').onclick=()=>showSection(1);
-$('#guide-test').onclick=()=>{showSection(2);if(S?.strategies?.length&&S.root_ok&&S.admin)$('#all').click()};
+$('#guide-test-start').onclick=()=>{showSection(2);if(S?.strategies?.length&&S.root_ok&&S.admin)$('#all').click()};
+$('#guide-results').onclick=()=>showSection(2);
 $('#guide-home').onclick=()=>showSection(0);
 
 function showSection(i){
