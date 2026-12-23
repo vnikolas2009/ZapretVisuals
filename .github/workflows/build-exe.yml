@@ -1,14 +1,17 @@
-name: Build Windows EXE
+name: Build Zapret Visuals
 
 on:
   workflow_dispatch:
   push:
     branches:
       - gui
+    tags:
+      - "v*"
     paths:
       - "app.py"
       - "ui.html"
       - "build.bat"
+      - "VERSION"
       - ".github/workflows/build-exe.yml"
 
 permissions:
@@ -20,6 +23,38 @@ jobs:
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Determine application version
+        id: version
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = "Stop"
+          $baseVersion = (Get-Content VERSION -Raw).Trim()
+          if ($baseVersion -notmatch '^\d+\.\d+\.\d+$') {
+            throw "VERSION должен иметь формат X.Y.Z, например 1.1.0. Сейчас: $baseVersion"
+          }
+
+          if ("${{ github.ref_type }}" -eq "tag") {
+            $tag = "${{ github.ref_name }}"
+            if ($tag -notmatch '^v(\d+\.\d+\.\d+)$') {
+              throw "Тег релиза должен иметь формат vX.Y.Z, например v1.1.0."
+            }
+            $version = $Matches[1]
+            if ($version -ne $baseVersion) {
+              throw "Версия тега v$version не совпадает с VERSION ($baseVersion). Обновите VERSION и создайте тег заново."
+            }
+            $release = "true"
+          } else {
+            $version = "$baseVersion-dev.${{ github.run_number }}"
+            $release = "false"
+          }
+
+          "version=$version" >> $env:GITHUB_OUTPUT
+          "release=$release" >> $env:GITHUB_OUTPUT
+          "archive=Zapret-Visuals-v$version-windows.zip" >> $env:GITHUB_OUTPUT
+          Write-Host "Building Zapret Visuals v$version (release=$release)"
 
       - name: Set up Python
         uses: actions/setup-python@v5
@@ -31,9 +66,62 @@ jobs:
           python -m pip install --upgrade pip
           python -m pip install pywebview pyinstaller psutil
 
-      - name: Build folder-based app
+      - name: Build folder-based application
+        shell: pwsh
         run: |
-          python -m PyInstaller --clean --noconfirm --onedir --noconsole --uac-admin --name ZapretVisuals --add-data "ui.html;." --distpath dist app.py
+          $ErrorActionPreference = "Stop"
+          $version = "${{ steps.version.outputs.version }}"
+          $numericVersion = ($version -split '-')[0]
+          $parts = @($numericVersion.Split('.') | ForEach-Object { [int]$_ })
+          while ($parts.Count -lt 4) { $parts += 0 }
+          $versionTuple = ($parts[0..3] -join ', ')
+
+          @"
+          VSVersionInfo(
+            ffi=FixedFileInfo(
+              filevers=($versionTuple),
+              prodvers=($versionTuple),
+              mask=0x3f,
+              flags=0x0,
+              OS=0x4,
+              fileType=0x1,
+              subtype=0x0,
+              date=(0, 0)
+            ),
+            kids=[
+              StringFileInfo([
+                StringTable(
+                  '040904B0',
+                  [
+                    StringStruct('CompanyName', 'Zapret Visuals'),
+                    StringStruct('FileDescription', 'Zapret Visuals - Windows GUI'),
+                    StringStruct('FileVersion', '$version'),
+                    StringStruct('InternalName', 'ZapretVisuals'),
+                    StringStruct('OriginalFilename', 'ZapretVisuals.exe'),
+                    StringStruct('ProductName', 'Zapret Visuals'),
+                    StringStruct('ProductVersion', '$version')
+                  ]
+                )
+              ]),
+              VarFileInfo([VarStruct('Translation', [1033, 1200])])
+            ]
+          )
+          "@ | Set-Content -Path version_info.txt -Encoding UTF8
+
+          python -m PyInstaller --clean --noconfirm --onedir --noconsole --uac-admin --name ZapretVisuals --version-file version_info.txt --add-data "ui.html;." --distpath dist app.py
+
+          $appDir = Join-Path (Resolve-Path "dist").Path "ZapretVisuals"
+          Set-Content -Path (Join-Path $appDir "VERSION.txt") -Value "$version" -Encoding UTF8
+          @"
+          Zapret Visuals v$version
+
+          1. Распакуйте весь архив в отдельную папку.
+          2. Не перемещайте ZapretVisuals.exe отдельно от папок zapret и tg-ws-proxy.
+          3. Запустите ZapretVisuals.exe.
+          4. Подтвердите запрос Windows на права администратора.
+
+          Версия приложения: $version
+          "@ | Set-Content -Path (Join-Path $appDir "ПРОЧИТАЙТЕ.txt") -Encoding UTF8
 
       - name: Download and bundle Flowseal Zapret
         shell: pwsh
@@ -79,28 +167,57 @@ jobs:
           }
           Write-Host "Bundled TG WS Proxy $($release.tag_name) into $proxyDir"
 
-      - name: Package application
+      - name: Package Zapret Visuals
         shell: pwsh
         run: |
-          Compress-Archive -Path "dist/ZapretVisuals" -DestinationPath "ZapretVisuals-windows.zip" -Force
+          $ErrorActionPreference = "Stop"
+          $version = "${{ steps.version.outputs.version }}"
+          $archive = "${{ steps.version.outputs.archive }}"
+          if (-not (Test-Path "dist/ZapretVisuals/ZapretVisuals.exe" -PathType Leaf)) {
+            throw "Не найден ZapretVisuals.exe."
+          }
+          if (-not (Test-Path "dist/ZapretVisuals/zapret/service.bat" -PathType Leaf)) {
+            throw "В комплекте отсутствует папка zapret/service.bat."
+          }
+          if (-not (Test-Path "dist/ZapretVisuals/tg-ws-proxy/TgWsProxy_windows.exe" -PathType Leaf)) {
+            throw "В комплекте отсутствует TgWsProxy_windows.exe."
+          }
+
+          Compress-Archive -Path "dist/ZapretVisuals" -DestinationPath $archive -Force
+          if ("${{ steps.version.outputs.release }}" -eq "true") {
+            Copy-Item $archive "Zapret-Visuals-windows.zip" -Force
+          }
+          Get-FileHash $archive -Algorithm SHA256 | Format-List
 
       - name: Upload build artifact
         uses: actions/upload-artifact@v4
         with:
-          name: ZapretVisuals-windows
-          path: ZapretVisuals-windows.zip
+          name: Zapret-Visuals-v${{ steps.version.outputs.version }}-windows
+          path: |
+            ${{ steps.version.outputs.archive }}
+            Zapret-Visuals-windows.zip
           if-no-files-found: error
-          retention-days: 14
+          retention-days: 30
 
-      - name: Publish GitHub Release
+      - name: Publish versioned GitHub Release
+        if: ${{ steps.version.outputs.release == 'true' }}
         uses: softprops/action-gh-release@v2
         with:
-          tag_name: gui-build-${{ github.run_number }}
-          name: ZapretVisuals GUI build #${{ github.run_number }}
+          tag_name: v${{ steps.version.outputs.version }}
+          name: Zapret Visuals v${{ steps.version.outputs.version }}
           body: |
-            Автоматическая Windows-сборка ветки gui.
-            Распространяется как ZIP-папка (PyInstaller onedir), чтобы уменьшить задержку запуска.
-            Распакуйте архив полностью и запускайте ZapretVisuals.exe внутри папки ZapretVisuals.
-          prerelease: true
-          files: ZapretVisuals-windows.zip
+            ## Zapret Visuals v${{ steps.version.outputs.version }}
+
+            Полная Windows-сборка приложения:
+            - Zapret Visuals GUI и backend;
+            - Flowseal Zapret и стратегии;
+            - Telegram WS Proxy;
+            - инструкция по распаковке и запуску.
+
+            Установка: скачайте Zapret-Visuals-v${{ steps.version.outputs.version }}-windows.zip, распакуйте архив целиком и запустите ZapretVisuals/ZapretVisuals.exe.
+          prerelease: false
+          make_latest: true
+          files: |
+            ${{ steps.version.outputs.archive }}
+            Zapret-Visuals-windows.zip
           fail_on_unmatched_files: true
