@@ -2,6 +2,12 @@ name: Build Zapret Visuals
 
 on:
   workflow_dispatch:
+    inputs:
+      publish_release:
+        description: "Опубликовать стабильный релиз версии из файла VERSION"
+        required: false
+        type: boolean
+        default: false
   push:
     branches:
       - gui
@@ -46,12 +52,18 @@ jobs:
               throw "Версия тега v$version не совпадает с VERSION ($baseVersion). Обновите VERSION и создайте тег заново."
             }
             $release = "true"
+          } elseif ("${{ github.event_name }}" -eq "workflow_dispatch" -and "${{ inputs.publish_release }}" -eq "true") {
+            $version = $baseVersion
+            $tag = "v$version"
+            $release = "true"
           } else {
             $version = "$baseVersion-dev.${{ github.run_number }}"
+            $tag = ""
             $release = "false"
           }
 
           "version=$version" >> $env:GITHUB_OUTPUT
+          "tag=$tag" >> $env:GITHUB_OUTPUT
           "release=$release" >> $env:GITHUB_OUTPUT
           "archive=Zapret-Visuals-v$version-windows.zip" >> $env:GITHUB_OUTPUT
           Write-Host "Building Zapret Visuals v$version (release=$release)"
@@ -203,7 +215,8 @@ jobs:
         if: ${{ steps.version.outputs.release == 'true' }}
         uses: softprops/action-gh-release@v2
         with:
-          tag_name: v${{ steps.version.outputs.version }}
+          tag_name: ${{ steps.version.outputs.tag }}
+          target_commitish: ${{ github.sha }}
           name: Zapret Visuals v${{ steps.version.outputs.version }}
           body: |
             ## Zapret Visuals v${{ steps.version.outputs.version }}
