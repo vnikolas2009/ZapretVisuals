@@ -3,21 +3,23 @@ name: Build Zapret Visuals
 on:
   workflow_dispatch:
     inputs:
+      version:
+        description: "Версия X.Y.Z, например 1.2.0. Пусто — использовать VERSION"
+        required: false
+        type: string
+        default: ""
       publish_release:
-        description: "Опубликовать стабильный релиз версии из файла VERSION"
+        description: "Опубликовать стабильный релиз и сохранить версию в VERSION"
         required: false
         type: boolean
         default: false
   push:
     branches:
       - gui
-    tags:
-      - "v*"
     paths:
       - "app.py"
       - "ui.html"
       - "build.bat"
-      - "VERSION"
       - ".github/workflows/build-exe.yml"
 
 permissions:
@@ -216,7 +218,7 @@ jobs:
         uses: softprops/action-gh-release@v2
         with:
           tag_name: ${{ steps.version.outputs.tag }}
-          target_commitish: ${{ github.sha }}
+          target_commitish: ${{ steps.version.outputs.commit }}
           name: Zapret Visuals v${{ steps.version.outputs.version }}
           body: |
             ## Zapret Visuals v${{ steps.version.outputs.version }}
