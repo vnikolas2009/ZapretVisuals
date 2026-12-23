@@ -166,6 +166,17 @@ body.calm *,body.calm::before{animation:none!important;transition:none!important
 @media(max-width:740px){body{min-width:0;flex-direction:column}nav{width:100%;flex:0 0 auto;min-height:auto;padding:8px;display:flex;flex-direction:row;align-items:center;overflow-x:auto;border-right:0;border-bottom:1px solid var(--line)}.brand,.nav-caption{display:none}#pill{display:none}nav button{width:auto;min-width:max-content;height:42px;padding:0 11px}main{padding:18px 14px}.hero{align-items:flex-start}h1{font-size:24px}}
 
 .net-tabs{display:flex;flex-wrap:wrap;gap:7px;margin:0 0 12px}.net-tabs button{min-height:38px}.net-tabs button.active{background:var(--blue);border-color:var(--blue);color:#101827}.net-panel{padding:16px}.net-toolbar{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-bottom:10px}.net-toolbar label{display:flex;align-items:center;gap:9px;color:var(--mute);font-size:12px}.net-help{font-size:12px;color:var(--mute);margin:0 0 10px}.net-panel>input{width:100%;margin-bottom:8px}.net-panel textarea{height:calc(100vh - 390px);min-height:240px;margin:0 0 10px}.net-actions{display:flex;flex-wrap:wrap;gap:8px}.net-actions #net-save{background:var(--blue);border-color:var(--blue);color:#101827}.net-note{font-size:12px;color:var(--mute)}.net-note strong{display:block;color:var(--text);margin-bottom:5px}.net-note p{line-height:1.55}.net-note code{font-family:ui-monospace,Consolas,monospace;color:var(--text)}@media(max-width:740px){.net-panel textarea{height:42vh}.net-toolbar label{width:100%;justify-content:space-between}.net-toolbar select{max-width:65%}}
+button{transform:translate3d(var(--gel-x,0px),var(--gel-y,0px),0) scale(var(--gel-scale,1)) rotateX(var(--gel-rotate-y,0deg)) rotateY(var(--gel-rotate-x,0deg));transform-style:preserve-3d;will-change:transform}
+button:hover{--gel-scale:1.018}
+button:active,.down{--gel-scale:.965!important}
+#themes button{min-height:118px;border-radius:14px;padding:12px;display:grid;grid-template-rows:1fr auto;align-items:stretch;justify-content:initial;gap:10px;overflow:hidden;text-align:left}
+#themes button:hover{transform:translate3d(var(--gel-x,0px),-3px,0) scale(1.015);border-color:var(--blue)}
+#themes button.selected{border-color:var(--blue);box-shadow:inset 0 0 0 1px var(--blue),0 8px 22px #0002}
+#themes .theme-preview{height:58px;border:1px solid var(--line);border-radius:9px;padding:7px;display:flex;align-items:flex-end;gap:5px;overflow:hidden}
+#themes .theme-preview i{display:block;width:25%;height:13px;border-radius:5px;box-shadow:inset 0 0 0 1px #ffffff18}
+#themes .theme-preview i:first-child{height:28px}
+#themes .theme-name{font-size:13px;font-weight:650;letter-spacing:-.01em}
+#themes .theme-check{position:absolute;right:13px;bottom:12px;color:var(--blue);font-weight:750}
 </style>
 <body>
 <nav aria-label="Основная навигация"><div class="brand"><div class="brand-mark">Z</div><div class="brand-copy"><strong>Zapret Visuals</strong><span>Панель управления</span></div></div><div class="nav-caption">Рабочее пространство</div><div id="pill"></div></nav>
@@ -524,7 +535,10 @@ function gelMove(button,e){
   const dx=(x-r.width/2)/r.width,dy=(y-r.height/2)/r.height;
   const max=button.id==='power'?5:3.5;
   const state=gelButtons.get(button)||{x:0,y:0,tx:0,ty:0,frame:0};
-  state.tx=dx*max;state.ty=dy*max;gelButtons.set(button,state);
+  state.tx=dx*max;state.ty=dy*max;
+  button.style.setProperty('--gel-rotate-x',(-dy*3.2).toFixed(2)+'deg');
+  button.style.setProperty('--gel-rotate-y',(dx*3.2).toFixed(2)+'deg');
+  gelButtons.set(button,state);
   if(state.frame)return;
   const tick=()=>{
     state.x+=(state.tx-state.x)*.24;state.y+=(state.ty-state.y)*.24;
@@ -538,6 +552,8 @@ function gelMove(button,e){
 function gelReset(button){
   const state=gelButtons.get(button);if(!state)return;
   state.tx=0;state.ty=0;
+  button.style.setProperty('--gel-rotate-x','0deg');
+  button.style.setProperty('--gel-rotate-y','0deg');
   if(state.frame)return;
   const tick=()=>{
     state.x+=(0-state.x)*.2;state.y+=(0-state.y)*.2;
