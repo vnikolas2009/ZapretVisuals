@@ -388,12 +388,14 @@ class Api:
             return list(zip(TARGETS, pool.map(ping, TARGETS.values())))
 
     def test(self, name):
-        if not self.start(name):
-            return None
-        time.sleep(2)
-        result = self.check()
-        self.stop()
-        return result
+        try:
+            if not self.start(name):
+                return None
+            time.sleep(2)
+            return self.check()
+        finally:
+            # A failed HTTP check must never leave the selected strategy running.
+            self.stop()
 
     def _list(self, name):
         if name not in self.state()["lists"]:
