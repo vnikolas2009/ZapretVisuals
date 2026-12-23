@@ -6,7 +6,9 @@
 
 Управление стратегиями, тестирование подключения, редактирование сетевых списков и встроенный Telegram WS Proxy — в одном приложении.
 
-[Скачать последнюю сборку](https://github.com/vnikolas2009/zapret-discord-youtube-visuals-/releases/latest) · [Сообщить об ошибке](https://github.com/vnikolas2009/zapret-discord-youtube-visuals-/issues) · [Обсуждения](https://github.com/vnikolas2009/zapret-discord-youtube-visuals-/discussions)
+[![Скачать последнюю сборку](https://img.shields.io/badge/Скачать-последнюю_сборку-2ea44f?style=for-the-badge&logo=windows)](https://github.com/vnikolas2009/ZapretVisuls/releases/download/gui-build-11/ZapretVisuals-windows.zip)
+
+[Сообщить об ошибке](https://github.com/vnikolas2009/ZapretVisuls/issues) · [Обсуждения](https://github.com/vnikolas2009/ZapretVisuls/discussions) · [Все релизы](https://github.com/vnikolas2009/ZapretVisuls/releases)
 
 ![Windows](https://img.shields.io/badge/Windows-10%2F11-3978c6?logo=windows)
 ![Python](https://img.shields.io/badge/Python-3.11-3776ab?logo=python)
@@ -48,7 +50,7 @@
 
 ## Загрузка и запуск
 
-1. Откройте **[Releases](https://github.com/vnikolas2009/zapret-discord-youtube-visuals-/releases/latest)** и скачайте ZIP-архив последней Windows-сборки.
+1. Нажмите зелёную кнопку **«Скачать последнюю сборку»** в верхней части README. Загрузка ZIP-архива начнётся напрямую.
 2. Распакуйте архив целиком в отдельную папку. Не запускайте EXE прямо из архива.
 3. Откройте папку `ZapretVisuals` и запустите `ZapretVisuals.exe`.
 4. Подтвердите запрос Windows UAC — приложению нужны права администратора для управления сетевыми компонентами Zapret.
@@ -63,7 +65,7 @@
 - Проверьте, не поместил ли антивирус файлы WinDivert в карантин.
 - Запустите приложение повторно и подтвердите запрос UAC.
 - Не запускайте несколько копий Zapret Visuals одновременно.
-- Если проблема сохраняется, приложите описание ошибки и сведения о Windows в [Issues](https://github.com/vnikolas2009/zapret-discord-youtube-visuals-/issues).
+- Если проблема сохраняется, приложите описание ошибки и сведения о Windows в [Issues](https://github.com/vnikolas2009/ZapretVisuls/issues).
 
 ## Сетевые списки
 
@@ -90,8 +92,8 @@
 Для самостоятельной сборки потребуется Windows, Python 3.11 и доступ к GitHub.
 
 ```powershell
-git clone https://github.com/vnikolas2009/zapret-discord-youtube-visuals-.git
-cd zapret-discord-youtube-visuals-
+git clone https://github.com/vnikolas2009/ZapretVisuls.git
+cd ZapretVisuls
 python -m pip install --upgrade pip
 python -m pip install pywebview pyinstaller psutil
 python -m PyInstaller --clean --noconfirm --onedir --noconsole --uac-admin --name ZapretVisuals --add-data "ui.html;." --distpath dist app.py
@@ -99,7 +101,7 @@ python -m PyInstaller --clean --noconfirm --onedir --noconsole --uac-admin --nam
 
 Команда выше собирает только интерфейс и backend. Для полного комплекта с папками `zapret` и `tg-ws-proxy` используйте workflow **Build Windows EXE** в GitHub Actions: он дополнительно загружает актуальные релизы Flowseal Zapret и TG WS Proxy, помещает их в папку приложения и упаковывает результат в ZIP.
 
-Готовые сборки публикуются в [Releases](https://github.com/vnikolas2009/zapret-discord-youtube-visuals-/releases).
+Готовые сборки публикуются в [Releases](https://github.com/vnikolas2009/ZapretVisuls/releases).
 
 ## Важные замечания
 
@@ -119,7 +121,7 @@ Zapret Visuals — самостоятельный графический инт�
 - **Контрибьюторы Flowseal/tg-ws-proxy** — за разработку и поддержку Telegram WS Proxy. [Участники проекта](https://github.com/Flowseal/tg-ws-proxy/graphs/contributors).
 - **Контрибьюторы zapret2** — за развитие оригинального инструментария. [Участники проекта](https://github.com/bol-van/zapret2/graphs/contributors).
 
-Отдельная благодарность всем, кто сообщает об ошибках, проверяет сборки и предлагает улучшения для **Zapret Visuals**. [Список контрибьюторов этого репозитория](https://github.com/vnikolas2009/zapret-discord-youtube-visuals-/graphs/contributors).
+Отдельная благодарность всем, кто сообщает об ошибках, проверяет сборки и предлагает улучшения для **Zapret Visuals**. [Список контрибьюторов этого репозитория](https://github.com/vnikolas2009/ZapretVisuls/graphs/contributors).
 
 > [!NOTE]
 > Сторонние компоненты сохраняют авторство и лицензии исходных проектов. При распространении сборки сохраняйте соответствующие LICENSE-файлы. Zapret Visuals не заявляет авторство над Zapret, WinDivert или TG WS Proxy.
@@ -128,6 +130,6 @@ Zapret Visuals — самостоятельный графический инт�
 
 <div align="center">
 
-**Если нашли ошибку или хотите предложить улучшение — [создайте Issue](https://github.com/vnikolas2009/zapret-discord-youtube-visuals-/issues).**
+**Если нашли ошибку или хотите предложить улучшение — [создайте Issue](https://github.com/vnikolas2009/ZapretVisuls/issues).**
 
 </div>
