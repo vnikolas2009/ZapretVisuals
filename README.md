@@ -6,7 +6,7 @@
 
 Управление стратегиями, тестирование подключения, редактирование сетевых списков и встроенный Telegram WS Proxy — в одном приложении.
 
-[![Скачать последнюю сборку](https://img.shields.io/badge/Скачать-последнюю_сборку-2ea44f?style=for-the-badge&logo=windows)](https://github.com/vnikolas2009/ZapretVisuls/releases/latest/download/ZapretVisuals-windows.zip)
+[![Скачать последнюю сборку](https://img.shields.io/badge/Скачать-последнюю_сборку-2ea44f?style=for-the-badge&logo=windows)](https://github.com/vnikolas2009/ZapretVisuls/releases/latest/download/Zapret-Visuals-windows.zip)
 
 [Сообщить об ошибке](https://github.com/vnikolas2009/ZapretVisuls/issues) · [Обсуждения](https://github.com/vnikolas2009/ZapretVisuls/discussions) · [Все релизы](https://github.com/vnikolas2009/ZapretVisuls/releases)
 
@@ -101,7 +101,7 @@ python -m PyInstaller --clean --noconfirm --onedir --noconsole --uac-admin --nam
 
 Команда выше собирает только интерфейс и backend. Для полного комплекта с папками `zapret` и `tg-ws-proxy` используйте workflow **Build Windows EXE** в GitHub Actions: он дополнительно загружает актуальные релизы Flowseal Zapret и TG WS Proxy, помещает их в папку приложения и упаковывает результат в ZIP.
 
-Готовые сборки публикуются в [Releases](https://github.com/vnikolas2009/ZapretVisuls/releases).
+Готовые сборки публикуются в [Releases](https://github.com/vnikolas2009/ZapretVisuls/releases). В каждой сборке указана версия приложения. Обычные коммиты ветки gui создают тестовый артефакт с суффиксом dev и не засоряют список релизов. Официальный релиз создаётся при отправке Git-тега в формате vX.Y.Z, который должен совпадать с файлом VERSION.\n\n### Как выпустить новую версию\n\n1. Измените файл VERSION, например с 1.1.0 на 1.1.1.\n2. Закоммитьте и отправьте изменение в ветку gui.\n3. Создайте и отправьте тег версии: `git tag v1.1.1` и `git push origin v1.1.1`.\n4. Workflow автоматически соберёт полную папку Zapret Visuals, добавит Zapret и Telegram WS Proxy и создаст GitHub Release `Zapret Visuals v1.1.1`.\n\nАрхив релиза называется `Zapret-Visuals-v1.1.1-windows.zip`. Дополнительно создаётся постоянное имя `Zapret-Visuals-windows.zip`, поэтому кнопка скачивания выше всегда ведёт на последнюю стабильную версию.
 
 ## Важные замечания
 
