@@ -373,10 +373,12 @@ async function meter(){
 setInterval(async()=>{
   if(!S)return;
   await meter();
-  if(!S.running){since=0;$('#uptime').textContent='';return}
-  since||=Date.now();const s=Math.floor((Date.now()-since)/1000);
-  $('#uptime').textContent='Обход работает '+new Date(s*1000).toISOString().slice(11,19);
-  if(++ticks%10===0&&!busy){const r=await api.check();if(S.running&&!busy)plot(r)}
+  if(!S.running){since=0;$('#uptime').textContent=''}
+  else{
+    since||=Date.now();const s=Math.floor((Date.now()-since)/1000);
+    $('#uptime').textContent='Обход работает '+new Date(s*1000).toISOString().slice(11,19);
+    if(++ticks%10===0&&!busy){const r=await api.check();if(S.running&&!busy)plot(r)}
+  }
   if(++tgTicks%5===0)try{await refreshTgProxy()}catch(e){$('#tg-error').textContent=e.message}
 },1000);
 // критически затухающая пружина: прерывается в любой момент и сохраняет скорость
