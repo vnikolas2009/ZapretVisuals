@@ -287,7 +287,7 @@ function paint(){
   document.body.classList.toggle('calm',!!S.conf.calm);
   $('#status').textContent=S.running?'Подключено':'Отключено';
   $('#power').textContent=S.running?'Выключить':'Включить';
-  $('#current').textContent=!S.root_ok?'Встроенный Zapret не найден':!S.admin?'Нет прав администратора — перезапустите EXE от имени администратора':(S.conf.strategy||'Выберите стратегию');
+  $('#current').textContent=guideText+(S.conf.strategy?' · Стратегия: '+S.conf.strategy:'');
   $('#root-error').hidden=!!S.root_ok;$('#root-error').textContent=S.root_error||'В комплекте приложения отсутствуют файлы Zapret';
   $('#strats').replaceChildren(...(S.strategies.length?S.strategies.map(n=>{
     const r=el('div','','row'+(n===S.conf.strategy?' sel':'')),b=el('button','Выбрать');
@@ -348,8 +348,6 @@ $('#guide-strategy').title='Открыть список доступных ст�
 
 $('#cancel').onclick=()=>stopTest=true;
 function renderTestResults(done){
-  window.lastStrategyTest=true;
-  $('#guide-step-2').classList.add('done');
   $('#results').replaceChildren(...done.map((d,index)=>{
     const wrap=el('div','','test-result'),r=el('div','','row'),main=el('div','','result-main');
     const actions=el('div','','result-actions'),detailsButton=el('button','Подробнее'),choose=el('button','Выбрать');
@@ -377,7 +375,7 @@ function renderTestResults(done){
   }));
 }
 $('#all').onclick=()=>lock(async()=>{
-  stopTest=false;const done=[],was=S.running;
+  stopTest=false;window.lastStrategyTest=false;$('#guide-step-2').classList.remove('done');const done=[],was=S.running;
   $('#winner').hidden=true;$('#winner').textContent='';
   $('#results').replaceChildren();
   for(const [i,n] of S.strategies.entries()){
@@ -393,6 +391,7 @@ $('#all').onclick=()=>lock(async()=>{
     renderTestResults(done);
     $('#bar').style.width=(i+1)/S.strategies.length*100+'%';
   }
+  if(done.length===S.strategies.length){window.lastStrategyTest=true;$('#guide-step-2').classList.add('done')}
   if(done.length){
     const best=done.find(d=>!d.error&&d.score>0);
     if(best){
@@ -565,7 +564,7 @@ function spring(node,target,draw,from){
 }
 const navButtons=[...document.querySelectorAll('nav button')],navSections=[...document.querySelectorAll('main section')];
 $('#guide-strategy').onclick=()=>showSection(1);
-$('#guide-test').onclick=()=>showSection(2);
+$('#guide-test').onclick=()=>{showSection(2);if(S?.strategies?.length&&S.root_ok&&S.admin)$('#all').click()};
 $('#guide-home').onclick=()=>showSection(0);
 
 function showSection(i){
