@@ -6,7 +6,7 @@
 
 Управление стратегиями, тестирование подключения, редактирование сетевых списков и встроенный Telegram WS Proxy — в одном приложении.
 
-[![Скачать последнюю сборку](https://img.shields.io/badge/Скачать-последнюю_сборку-2ea44f?style=for-the-badge&logo=windows)](https://github.com/vnikolas2009/ZapretVisuls/releases/download/gui-build-11/ZapretVisuals-windows.zip)
+[![Скачать последнюю сборку](https://img.shields.io/badge/Скачать-последнюю_сборку-2ea44f?style=for-the-badge&logo=windows)](https://github.com/vnikolas2009/ZapretVisuls/releases/latest/download/ZapretVisuals-windows.zip)
 
 [Сообщить об ошибке](https://github.com/vnikolas2009/ZapretVisuls/issues) · [Обсуждения](https://github.com/vnikolas2009/ZapretVisuls/discussions) · [Все релизы](https://github.com/vnikolas2009/ZapretVisuls/releases)
 
