@@ -65,8 +65,6 @@ jobs:
               git push origin "HEAD:${{ github.ref_name }}"
             }
 
-            git tag $tag
-            git push origin $tag
             $commit = (git rev-parse HEAD).Trim()
             "commit=$commit" >> $env:GITHUB_OUTPUT
             $version = $baseVersion
@@ -213,6 +211,15 @@ jobs:
             Copy-Item $archive "Zapret-Visuals-windows.zip" -Force
           }
           Get-FileHash $archive -Algorithm SHA256 | Format-List
+
+      - name: Create release tag
+        if: ${{ steps.version.outputs.release == 'true' }}
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = "Stop"
+          $tag = "${{ steps.version.outputs.tag }}"
+          git tag $tag
+          git push origin $tag
 
       - name: Upload build artifact
         uses: actions/upload-artifact@v4
