@@ -101,6 +101,6 @@ jobs:
             Автоматическая Windows-сборка ветки gui.
             Распространяется как ZIP-папка (PyInstaller onedir), чтобы уменьшить задержку запуска.
             Распакуйте архив полностью и запускайте ZapretVisuals.exe внутри папки ZapretVisuals.
-          prerelease: true
+          prerelease: false
           files: ZapretVisuals-windows.zip
           fail_on_unmatched_files: true
