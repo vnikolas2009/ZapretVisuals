@@ -196,9 +196,46 @@ button:active,.down{--gel-scale:.965!important}
 .inline-tip strong{color:var(--text)}
 .setting-hint{margin:-3px 0 9px 14px;color:var(--mute);font-size:11px;line-height:1.5}
 @media(max-width:740px){.guide-step{grid-template-columns:28px minmax(0,1fr)}.guide-step button{grid-column:2;justify-self:start}.guide-heading{flex-direction:column}.guide-mark{display:none}}
+
+/* Zapret Visuals — desktop layout and lightweight interaction pass */
+nav{width:252px;flex-basis:252px;padding:26px 15px 18px;background:var(--surface);backdrop-filter:none;-webkit-backdrop-filter:none}
+.brand{padding:7px 10px 12px;align-items:center;gap:13px}
+.brand-mark{width:46px;height:46px;flex:0 0 46px;border-radius:14px;font-size:21px}
+.brand-copy strong{font-size:21px;line-height:1.02;font-weight:760;letter-spacing:-.055em}
+.brand-copy span{margin-top:5px;font-size:9px;letter-spacing:.13em;font-weight:700;color:var(--subtle)}
+.brand-meta{display:flex;align-items:center;gap:7px;margin:0 10px 28px;padding:9px 10px;border:1px solid var(--line);border-radius:9px;background:var(--surface-2);font-size:10px;color:var(--mute)}
+.brand-dot{width:7px;height:7px;flex:none;border-radius:50%;background:var(--green);box-shadow:0 0 0 3px color-mix(in srgb,var(--green) 15%,transparent)}
+.brand-version{margin-left:auto;color:var(--subtle);font-variant-numeric:tabular-nums}
+.nav-caption{padding-left:12px;margin-bottom:5px}
+main{padding:32px clamp(24px,3vw,54px) 40px}
+section{width:100%;max-width:1480px}
+#menu .row,#term{max-width:none;width:100%}
+#menu .row{min-height:60px;padding:12px 18px;margin-bottom:9px;border-radius:12px}
+#menu .row button{min-width:112px}
+#term .row{width:100%}
+.group-label{display:flex;align-items:center;gap:12px;margin:26px 0 11px;font-size:10px;letter-spacing:.14em}
+.group-label:after{content:"";height:1px;flex:1;background:var(--line)}
+.page-head{padding:4px 0 20px;margin-bottom:20px;border-bottom:1px solid var(--line)}
+.page-head h1{font-size:30px;letter-spacing:-.045em}
+.page-head p:last-child{max-width:760px;margin-top:6px;line-height:1.55}
+.inline-tip{padding:15px 18px;border-radius:12px}
+.row{border-radius:11px}
+.card{border-radius:15px;padding:20px 22px}
+.card,.row,.net-panel{box-shadow:0 2px 8px #0000000a;transition:border-color .18s ease,background .18s ease}
+.card:hover{box-shadow:0 5px 16px #0000000c}
+button{will-change:auto;transform:none!important;transform-style:flat;transition:background .16s ease,border-color .16s ease,color .16s ease,box-shadow .16s ease}
+button:hover{box-shadow:0 3px 12px color-mix(in srgb,var(--blue) 10%,transparent)}
+button::before{display:none}
+nav button:hover{transform:none!important}
+nav button.active{border-color:color-mix(in srgb,var(--blue) 35%,var(--line));background:color-mix(in srgb,var(--blue) 9%,var(--surface-2))}
+#power{box-shadow:0 4px 16px color-mix(in srgb,var(--blue) 18%,transparent)}
+@media(max-width:1100px){nav{width:220px;flex-basis:220px}main{padding:26px 24px}}
+@media(max-width:740px){nav{width:100%;flex-basis:auto;padding:8px}.brand,.brand-meta,.nav-caption{display:none}main{padding:18px 14px}section{max-width:none}}
+@media(prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+
 </style>
 <body>
-<nav aria-label="Основная навигация"><div class="brand"><div class="brand-mark">Z</div><div class="brand-copy"><strong>Zapret Visuals</strong><span>Панель управления</span></div></div><div class="nav-caption">Рабочее пространство</div><div id="pill"></div></nav>
+<nav aria-label="Основная навигация"><div class="brand"><div class="brand-mark">Z</div><div class="brand-copy"><strong>Zapret<br>Visuals</strong><span>NETWORK CONTROL PANEL</span></div></div><div class="brand-meta"><span class="brand-dot"></span><span>Локальное управление</span><span class="brand-version">v1.0.0</span></div><div class="nav-caption">Рабочее пространство</div><div id="pill"></div></nav>
 <main>
 <section class="on">
   <div class="hero"><div><p class="eyebrow">Состояние обхода</p><h1 id="status">Отключено</h1><p id="current" class="mute"></p></div><button id="power">Включить</button></div>
@@ -573,48 +610,9 @@ function showSection(i){
 }
 navButtons.forEach((b,i)=>b.addEventListener('click',()=>showSection(i)));
 showSection(0);
-// Мягкая магнитная реакция: кнопка слегка тянется за курсором и пружинит обратно.
-const gelButtons=new WeakMap();
-function gelMove(button,e){
-  if(matchMedia('(prefers-reduced-motion:reduce)').matches||document.body.classList.contains('calm'))return;
-  const r=button.getBoundingClientRect(),x=e.clientX-r.left,y=e.clientY-r.top;
-  button.style.setProperty('--pointer-x',x+'px');button.style.setProperty('--pointer-y',y+'px');
-  const dx=(x-r.width/2)/r.width,dy=(y-r.height/2)/r.height;
-  const max=button.id==='power'?5:3.5;
-  const state=gelButtons.get(button)||{x:0,y:0,tx:0,ty:0,frame:0};
-  state.tx=dx*max;state.ty=dy*max;
-  button.style.setProperty('--gel-rotate-x',(-dy*3.2).toFixed(2)+'deg');
-  button.style.setProperty('--gel-rotate-y',(dx*3.2).toFixed(2)+'deg');
-  gelButtons.set(button,state);
-  if(state.frame)return;
-  const tick=()=>{
-    state.x+=(state.tx-state.x)*.24;state.y+=(state.ty-state.y)*.24;
-    button.style.setProperty('--gel-x',state.x.toFixed(2)+'px');
-    button.style.setProperty('--gel-y',state.y.toFixed(2)+'px');
-    if(Math.abs(state.tx-state.x)>.08||Math.abs(state.ty-state.y)>.08)state.frame=requestAnimationFrame(tick);
-    else{state.frame=0;state.x=state.tx;state.y=state.ty}
-  };
-  state.frame=requestAnimationFrame(tick);
-}
-function gelReset(button){
-  const state=gelButtons.get(button);if(!state)return;
-  state.tx=0;state.ty=0;
-  button.style.setProperty('--gel-rotate-x','0deg');
-  button.style.setProperty('--gel-rotate-y','0deg');
-  if(state.frame)return;
-  const tick=()=>{
-    state.x+=(0-state.x)*.2;state.y+=(0-state.y)*.2;
-    button.style.setProperty('--gel-x',state.x.toFixed(2)+'px');
-    button.style.setProperty('--gel-y',state.y.toFixed(2)+'px');
-    if(Math.abs(state.x)>.08||Math.abs(state.y)>.08)state.frame=requestAnimationFrame(tick);
-    else{state.x=state.y=0;state.frame=0;button.style.setProperty('--gel-x','0px');button.style.setProperty('--gel-y','0px')}
-  };
-  state.frame=requestAnimationFrame(tick);
-}
-document.addEventListener('pointermove',e=>{const b=e.target.closest('button');if(b&&e.pointerType!=='touch')gelMove(b,e)});
-document.addEventListener('pointerout',e=>{const b=e.target.closest('button');if(b&&!b.contains(e.relatedTarget))gelReset(b)});
+// Лёгкая реакция на нажатие без постоянного pointermove и requestAnimationFrame.
 addEventListener('pointerdown',e=>e.target.closest('button')?.classList.add('down'));
-for(const ev of ['pointerup','pointercancel'])addEventListener(ev,()=>document.querySelectorAll('.down').forEach(b=>b.classList.remove('down')));
+for(const ev of ['pointerup','pointercancel','pointerleave'])addEventListener(ev,()=>document.querySelectorAll('.down').forEach(b=>b.classList.remove('down')));
 // ведёте по графику: скорость в точке под курсором
 const chart=$('#graph').ownerSVGElement;
 chart.style.touchAction='none';
