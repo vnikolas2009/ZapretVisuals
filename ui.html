@@ -72,7 +72,19 @@ option{background:var(--surface);color:var(--text)}
 #strats .row.sel button{border-color:var(--blue);color:var(--blue)}
 #bar{height:5px;background:var(--surface-2);width:0;transition:width .25s ease;margin:18px 0;border-radius:5px;overflow:hidden}
 #results{margin-top:14px}
-#results .row{max-width:680px}
+#results .test-result{max-width:760px;margin-bottom:9px}
+#results .row{max-width:none;margin:0}
+#results .result-main{display:flex;align-items:center;gap:12px;min-width:0;flex:1}
+#results .result-main span{overflow-wrap:anywhere}
+#results .result-actions{display:flex;align-items:center;gap:8px;flex:none}
+#results .details{margin-top:6px;padding:8px 12px;border:1px solid var(--line);border-radius:9px;background:var(--surface)}
+#results .detail-row{display:grid;grid-template-columns:minmax(130px,1fr) minmax(0,1.4fr) auto;gap:10px;padding:8px 2px;border-bottom:1px solid var(--line);font-size:12px}
+#results .detail-row:last-child{border-bottom:0}
+#results .detail-row span{overflow-wrap:anywhere}
+#results .detail-meta{color:var(--mute)}
+#results .detail-error{grid-column:1/-1;color:var(--bad);overflow-wrap:anywhere}
+.winner{margin:14px 0 10px;padding:13px 16px;border:1px solid color-mix(in srgb,var(--green) 55%,var(--line));border-radius:10px;background:color-mix(in srgb,var(--green) 8%,var(--surface));font-weight:620}
+.winner small{display:block;margin-top:3px;color:var(--mute);font-size:12px;font-weight:400}
 #file{min-width:220px}
 textarea{display:block;width:100%;height:calc(100vh - 230px);min-height:240px;margin:12px 0;padding:14px 16px;color:var(--text);background:var(--surface);border:1px solid var(--line);border-radius:10px;font:13px/1.55 ui-monospace,SFMono-Regular,Consolas,monospace;resize:vertical}
 input:not([type]),input[type=text]{min-height:36px;min-width:0;width:220px;padding:7px 10px;color:var(--text);background:var(--surface-2);border:1px solid var(--line);border-radius:8px}
@@ -114,7 +126,7 @@ body.calm *,body.calm::before{animation:none!important;transition:none!important
 <section><div class="page-head"><p class="eyebrow">Подключение</p><h1>Стратегии</h1><p>Выберите способ обработки сетевого трафика.</p></div><div id="root-error" class="row bad" hidden></div><div id="strats"></div></section>
 <section><div class="page-head"><p class="eyebrow">Диагностика</p><h1>Тесты стратегий</h1><p>Сравните доступность сервисов и время ответа.</p></div>
   <button id="all">Проверить все стратегии</button> <button id="cancel">Остановить</button>
-  <div id="bar"></div><div id="results" class="mute">Во время проверки обход перезапускается. Это займёт несколько минут.</div>
+  <div id="bar"></div><div id="winner" class="winner" hidden></div><div id="results" class="mute">Во время проверки обход перезапускается. Это займёт несколько минут.</div>
 </section>
 <section><div class="page-head"><p class="eyebrow">Конфигурация сети</p><h1>Сетевые списки</h1><p>Редактирование доменов, IPSet и системного hosts-файла.</p></div>
   <div class="net-tabs"><button class="active" data-net="list">Пользовательские списки</button><button data-net="ipset">IPSet</button><button data-net="hosts">Hosts</button></div>
@@ -230,20 +242,61 @@ async function connect(){
 }
 $('#power').onclick=()=>lock(async()=>{if(S.running){await api.stop();hist={};plot([])}else await connect()});
 $('#cancel').onclick=()=>stopTest=true;
+function renderTestResults(done){
+  $('#results').replaceChildren(...done.map((d,index)=>{
+    const wrap=el('div','','test-result'),r=el('div','','row'),main=el('div','','result-main');
+    const actions=el('div','','result-actions'),detailsButton=el('button','Подробнее'),choose=el('button','Выбрать');
+    main.append(el('span',d.n+(d.error?' — '+d.error:'')));
+    main.append(el('b',d.error?'Ошибка':`${d.score} из ${d.total}`+(d.score?`, ${d.ms} мс`:''),d.error||d.score!==d.total?'bad':'ok'));
+    actions.append(detailsButton,choose);r.append(main,actions);wrap.append(r);
+    const panel=el('div','','details');panel.hidden=true;
+    if(d.details.length){
+      for(const item of d.details){
+        const line=el('div','','detail-row');
+        line.append(el('strong',item.name));
+        line.append(el('span',item.url,'detail-meta'));
+        const state=item.ok?(`HTTP ${item.status} · ${item.ms} мс`):'Не открылся';
+        line.append(el('b',state,item.ok?'ok':'bad'));
+        const info=el('span',`Сервер: ${item.server||'не определён'} · IP: ${item.ips.length?item.ips.join(', '):'не определён'}`,'detail-meta');
+        info.style.gridColumn='1/-1';line.append(info);
+        if(item.error){const err=el('span',item.error,'detail-error');line.append(err)}
+        panel.append(line);
+      }
+    }else panel.append(el('span',d.error||'Подробные данные отсутствуют','bad'));
+    wrap.append(panel);
+    detailsButton.onclick=()=>{panel.hidden=!panel.hidden;detailsButton.textContent=panel.hidden?'Подробнее':'Скрыть'};
+    choose.onclick=()=>lock(async()=>{S.conf.strategy=d.n;await api.save_conf(S.conf);await connect();toast('Стратегия включена')});
+    return wrap;
+  }));
+}
 $('#all').onclick=()=>lock(async()=>{
   stopTest=false;const done=[],was=S.running;
+  $('#winner').hidden=true;$('#winner').textContent='';
+  $('#results').replaceChildren();
   for(const [i,n] of S.strategies.entries()){
     if(stopTest)break;
     toast('Проверяю: '+n);
     let res=null,error='';
     try{res=await api.test(n)}catch(e){error=e.message||String(e)}
-    const ok=(res||[]).filter(x=>x[1]!==null);
-    done.push({n,score:ok.length,total:res?res.length:5,ms:ok.length?Math.round(ok.reduce((a,x)=>a+x[1],0)/ok.length):1e9,error});
+    const details=res||[];
+    const ok=details.filter(x=>x.ok);
+    done.push({n,details,score:ok.length,total:details.length||5,
+      ms:ok.length?Math.round(ok.reduce((sum,x)=>sum+x.ms,0)/ok.length):1e9,error});
     done.sort((a,b)=>b.score-a.score||a.ms-b.ms);
-    $('#results').replaceChildren(...done.map(d=>{const r=el('div','','row'),b=el('button','Выбрать');
-      r.append(el('span',d.n+(d.error?' — '+d.error:'')),el('b',d.error?'Ошибка':`${d.score} из ${d.total}`+(d.score?`, ${d.ms} мс`:''),d.error||d.score!==d.total?'bad':'ok'),b);
-      b.onclick=()=>lock(async()=>{S.conf.strategy=d.n;await api.save_conf(S.conf);await connect();toast('Стратегия включена')});return r}));
+    renderTestResults(done);
     $('#bar').style.width=(i+1)/S.strategies.length*100+'%';
+  }
+  if(done.length){
+    const best=done.find(d=>!d.error&&d.score>0);
+    if(best){
+      $('#winner').textContent=`Лучшая стратегия: ${best.n}`;
+      const sub=el('small',`${best.score} из ${best.total} серверов доступны · средняя задержка ${best.ms} мс`);
+      $('#winner').append(sub);$('#winner').hidden=false;
+    }else{
+      $('#winner').textContent='Работающая стратегия не найдена';
+      const sub=el('small','Ни одна проверенная стратегия не смогла открыть тестовые адреса.');
+      $('#winner').append(sub);$('#winner').hidden=false;
+    }
   }
   if(was)await connect();
 });
