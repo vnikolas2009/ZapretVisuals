@@ -40,35 +40,46 @@ jobs:
         run: |
           $ErrorActionPreference = "Stop"
           $baseVersion = (Get-Content VERSION -Raw).Trim()
+          $requestedVersion = "${{ inputs.version }}".Trim()
+          if ($requestedVersion) { $baseVersion = $requestedVersion }
           if ($baseVersion -notmatch '^\d+\.\d+\.\d+$') {
-            throw "VERSION должен иметь формат X.Y.Z, например 1.1.0. Сейчас: $baseVersion"
+            throw "Версия должна иметь формат X.Y.Z, например 1.2.0. Сейчас: $baseVersion"
           }
 
-          if ("${{ github.ref_type }}" -eq "tag") {
-            $tag = "${{ github.ref_name }}"
-            if ($tag -notmatch '^v(\d+\.\d+\.\d+)$') {
-              throw "Тег релиза должен иметь формат vX.Y.Z, например v1.1.0."
+          $publish = "${{ inputs.publish_release }}" -eq "true"
+          $tag = ""
+          if ($publish) {
+            $tag = "v$baseVersion"
+            $existingTag = git ls-remote --tags origin "refs/tags/$tag"
+            if ($LASTEXITCODE -eq 0 -and $existingTag) {
+              throw "Тег $tag уже существует. Укажите новую версию."
             }
-            $version = $Matches[1]
-            if ($version -ne $baseVersion) {
-              throw "Версия тега v$version не совпадает с VERSION ($baseVersion). Обновите VERSION и создайте тег заново."
+
+            $currentVersion = (Get-Content VERSION -Raw).Trim()
+            if ($currentVersion -ne $baseVersion) {
+              Set-Content -Path VERSION -Value $baseVersion -NoNewline
+              git config user.name "github-actions[bot]"
+              git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+              git add VERSION
+              git commit -m "chore: set version $baseVersion"
+              git push origin "HEAD:${{ github.ref_name }}"
             }
-            $release = "true"
-          } elseif ("${{ github.event_name }}" -eq "workflow_dispatch" -and "${{ inputs.publish_release }}" -eq "true") {
+
+            git tag $tag
+            git push origin $tag
+            $commit = (git rev-parse HEAD).Trim()
+            "commit=$commit" >> $env:GITHUB_OUTPUT
             $version = $baseVersion
-            $tag = "v$version"
-            $release = "true"
           } else {
             $version = "$baseVersion-dev.${{ github.run_number }}"
-            $tag = ""
-            $release = "false"
+            "commit=${{ github.sha }}" >> $env:GITHUB_OUTPUT
           }
 
           "version=$version" >> $env:GITHUB_OUTPUT
           "tag=$tag" >> $env:GITHUB_OUTPUT
-          "release=$release" >> $env:GITHUB_OUTPUT
+          "release=$($publish.ToString().ToLower())" >> $env:GITHUB_OUTPUT
           "archive=Zapret-Visuals-v$version-windows.zip" >> $env:GITHUB_OUTPUT
-          Write-Host "Building Zapret Visuals v$version (release=$release)"
+          Write-Host "Building Zapret Visuals v$version (release=$publish)"
 
       - name: Set up Python
         uses: actions/setup-python@v5
