@@ -1,6 +1,7 @@
 import ctypes, json, os, re, secrets, socket, subprocess, sys, threading, time, urllib.error, urllib.request
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
+from urllib.parse import urlsplit
 import psutil
 import webview
 
@@ -383,16 +384,59 @@ class Api:
         hide_consoles()
         return True
 
-    def check(self):
+    @staticmethod
+    def _probe_target(item):
+        name, url = item
+        host = urlsplit(url).hostname or ""
+        try:
+            with urllib.request.urlopen(url, timeout=4) as response:
+                status = response.status
+                final_url = response.geturl()
+            final_host = urlsplit(final_url).hostname or host
+            try:
+                addresses = sorted({entry[4][0] for entry in socket.getaddrinfo(final_host, 443, type=socket.SOCK_STREAM)})
+            except OSError:
+                addresses = []
+            return {"name": name, "url": url, "server": final_host,
+                    "ips": addresses, "status": status,
+                    "ms": None, "ok": True, "error": ""}
+        except urllib.error.HTTPError as exc:
+            final_host = urlsplit(exc.geturl()).hostname or host
+            try:
+                addresses = sorted({entry[4][0] for entry in socket.getaddrinfo(final_host, 443, type=socket.SOCK_STREAM)})
+            except OSError:
+                addresses = []
+            return {"name": name, "url": url, "server": final_host,
+                    "ips": addresses, "status": exc.code,
+                    "ms": None, "ok": True, "error": ""}
+        except Exception as exc:
+            try:
+                addresses = sorted({entry[4][0] for entry in socket.getaddrinfo(host, 443, type=socket.SOCK_STREAM)})
+            except OSError:
+                addresses = []
+            return {"name": name, "url": url, "server": host,
+                    "ips": addresses, "status": None,
+                    "ms": None, "ok": False, "error": str(exc) or type(exc).__name__}
+
+    def check_details(self):
+        def timed(item):
+            started = time.perf_counter()
+            result = self._probe_target(item)
+            result["ms"] = round((time.perf_counter() - started) * 1000) if result["ok"] else None
+            return result
         with ThreadPoolExecutor(5) as pool:
-            return list(zip(TARGETS, pool.map(ping, TARGETS.values())))
+            return list(pool.map(timed, TARGETS.items()))
+
+    def check(self):
+        details = self.check_details()
+        return [(item["name"], item["ms"]) for item in details]
 
     def test(self, name):
         try:
             if not self.start(name):
                 return None
             time.sleep(2)
-            return self.check()
+            return self.check_details()
         finally:
             # A failed HTTP check must never leave the selected strategy running.
             self.stop()
