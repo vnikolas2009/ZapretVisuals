@@ -234,18 +234,26 @@ nav button.active{border-color:color-mix(in srgb,var(--blue) 35%,var(--line));ba
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 
 
-.settings-overview{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin:16px 0 24px}
-.settings-tile{position:relative;min-width:0;padding:16px 18px 15px;border:1px solid var(--line);border-radius:13px;background:linear-gradient(145deg,color-mix(in srgb,var(--blue) 7%,var(--surface)),var(--surface) 72%);overflow:hidden}
-.settings-tile:before{content:"";position:absolute;top:0;left:0;width:34px;height:2px;background:var(--blue);opacity:.8}
-.tile-index{display:block;margin-bottom:12px;color:var(--subtle);font-size:9px;font-weight:750;letter-spacing:.13em}
-.settings-tile strong{display:block;font-size:15px;letter-spacing:-.02em}
-.settings-tile p{min-height:34px;margin:5px 0 12px;color:var(--mute);font-size:11px;line-height:1.5}
-.tile-tag{display:inline-flex;align-items:center;padding:5px 8px;border:1px solid var(--line);border-radius:7px;background:var(--surface-2);color:var(--subtle);font-size:9px;font-weight:650}
-@media(max-width:900px){.settings-overview{grid-template-columns:1fr}}
+
+
+:root[data-t=cyberpunk]{--bg:#100d1c;--surface:#19152a;--surface-2:#241d3b;--surface-hover:#30264c;--line:#48345f;--text:#f7edff;--mute:#c2a9d8;--subtle:#9075ad;--blue:#ff4fd8;--green:#42f5c5;--bad:#ff617c;--a2:#7b6cff;color-scheme:dark}
+:root[data-t=carbon]{--bg:#101214;--surface:#191c1f;--surface-2:#22272b;--surface-hover:#2c3338;--line:#394148;--text:#edf1f3;--mute:#aab4bb;--subtle:#75818a;--blue:#c1cbd2;--green:#8bc9a6;--bad:#e17e7e;--a2:#8498a8;color-scheme:dark}
+:root[data-t=crimson]{--bg:#1b1117;--surface:#25171f;--surface-2:#32202a;--surface-hover:#402934;--line:#543440;--text:#f7eaf0;--mute:#c9aeb9;--subtle:#947786;--blue:#ee718e;--green:#9dc99c;--bad:#ff6475;--a2:#bd7b9d;color-scheme:dark}
+:root[data-t=matrix]{--bg:#07130d;--surface:#0c1d13;--surface-2:#11291a;--surface-hover:#193722;--line:#245032;--text:#e1ffe8;--mute:#9bc9a7;--subtle:#628d6d;--blue:#57e389;--green:#a4f5a8;--bad:#ff7777;--a2:#20bd70;color-scheme:dark}
+:root[data-t=iceberg]{--bg:#17222e;--surface:#1e2d3b;--surface-2:#293b4b;--surface-hover:#354b5d;--line:#40586b;--text:#e8f2fa;--mute:#b0c5d5;--subtle:#7f9caf;--blue:#8bc5e8;--green:#9bd5bb;--bad:#e68d9a;--a2:#a4b8f0;color-scheme:dark}
+:root[data-t=cobalt]{--bg:#09152d;--surface:#10203d;--surface-2:#172c50;--surface-hover:#203a63;--line:#2c4a78;--text:#eaf2ff;--mute:#a9c1e8;--subtle:#718bb8;--blue:#5c9dff;--green:#62d5b2;--bad:#ff788e;--a2:#8b83ff;color-scheme:dark}
+:root[data-t=synthwave]{--bg:#1a102b;--surface:#241638;--surface-2:#312047;--surface-hover:#402957;--line:#58356d;--text:#f8edff;--mute:#c7acd9;--subtle:#9478aa;--blue:#ff75c3;--green:#68e0c0;--bad:#ff718b;--a2:#8e8bff;color-scheme:dark}
+:root[data-t=mint]{--bg:#10201f;--surface:#172c2a;--surface-2:#203a36;--surface-hover:#2b4943;--line:#3a5e55;--text:#e8faf4;--mute:#afd0c4;--subtle:#7fa79a;--blue:#75d8c0;--green:#a4dda7;--bad:#e98288;--a2:#8abbdc;color-scheme:dark}
+:root[data-t=copper]{--bg:#211914;--surface:#2d211a;--surface-2:#3a2b21;--surface-hover:#49362a;--line:#604735;--text:#f7eee4;--mute:#cbb6a2;--subtle:#9b8069;--blue:#d99a68;--green:#a9c18c;--bad:#e17f72;--a2:#c18c9a;color-scheme:dark}
+:root[data-t=chalk]{--bg:#e9e7e1;--surface:#f6f4ee;--surface-2:#fffefa;--surface-hover:#e4e1d8;--line:#d5d1c7;--text:#292a2b;--mute:#65686a;--subtle:#8b8d8d;--blue:#536b83;--green:#4d806a;--bad:#b45150;--a2:#85708f;color-scheme:light}
+:root[data-t=bloodmoon]{--bg:#180d12;--surface:#241319;--surface-2:#321a22;--surface-hover:#41232c;--line:#5a303b;--text:#faedf0;--mute:#c9aab0;--subtle:#98777f;--blue:#e45c70;--green:#9dc69a;--bad:#ff5968;--a2:#b77a9c;color-scheme:dark}
+:root[data-t=violet]{--bg:#171323;--surface:#211b31;--surface-2:#2c2440;--surface-hover:#392e50;--line:#4b3d64;--text:#f1edff;--mute:#c0b5dc;--subtle:#8f83ae;--blue:#ae91ff;--green:#8fd5c0;--bad:#ee849d;--a2:#e1a1e9;color-scheme:dark}
+.brand{padding:9px 10px 28px}
+.brand-copy strong{display:block;font-size:25px;line-height:1.05;font-weight:780;letter-spacing:-.065em;white-space:nowrap}
 
 </style>
 <body>
-<nav aria-label="Основная навигация"><div class="brand"><div class="brand-mark">Z</div><div class="brand-copy"><strong>Zapret<br>Visuals</strong><span>NETWORK CONTROL PANEL</span></div></div><div class="brand-meta"><span class="brand-dot"></span><span>Локальное управление</span><span class="brand-version">v1.0.0</span></div><div class="nav-caption">Рабочее пространство</div><div id="pill"></div></nav>
+<nav aria-label="Основная навигация"><div class="brand"><div class="brand-copy"><strong>Zapret Visuals</strong></div></div><div class="nav-caption">Рабочее пространство</div><div id="pill"></div></nav>
 <main>
 <section class="on">
   <div class="hero"><div><p class="eyebrow">Состояние обхода</p><h1 id="status">Отключено</h1><p id="current" class="mute"></p></div><button id="power">Включить</button></div>
@@ -549,7 +557,7 @@ for(const id of ['gmode','gtcp','gudp'])$('#'+id).onchange=async()=>toast(await 
 $('#upd').onchange=e=>api.set_updates(e.target.checked);
 $('#answer').onkeydown=e=>{if(e.key==='Enter'){api.menu_send(e.target.value);e.target.value=''}};
 $('#close').onclick=async()=>{clearInterval(timer);await api.menu_stop();$('#term').hidden=true;service()};
-const THEMES={'nord':'Nord','dracula':'Dracula','tokyo':'Tokyo Night','catppuccin':'Catppuccin Mocha','solarized':'Solarized Dark','onedark':'One Dark','monokai':'Monokai','rosepine':'Rosé Pine','gruvbox':'Gruvbox','ocean':'Deep Ocean','midnight':'Midnight','lavender':'Lavender Night','sakura':'Sakura','amber':'Amber Terminal','forest':'Forest','arctic':'Arctic','sand':'Warm Sand','rose':'Rose Quartz','slate':'Silver Slate','graphite':'Graphite','fjord':'Fjord','plum':'Plum','ember':'Ember','moss':'Moss','paper':'Paper'};
+const THEMES={'nord':'Nord','dracula':'Dracula','tokyo':'Tokyo Night','catppuccin':'Catppuccin Mocha','solarized':'Solarized Dark','onedark':'One Dark','monokai':'Monokai','rosepine':'Rosé Pine','gruvbox':'Gruvbox','ocean':'Deep Ocean','midnight':'Midnight','lavender':'Lavender Night','sakura':'Sakura','amber':'Amber Terminal','forest':'Forest','arctic':'Arctic','sand':'Warm Sand','rose':'Rose Quartz','slate':'Silver Slate','graphite':'Graphite','fjord':'Fjord','plum':'Plum','ember':'Ember','moss':'Moss','paper':'Paper','cyberpunk':'Cyberpunk','carbon':'Carbon Black','crimson':'Crimson','matrix':'Matrix','iceberg':'Iceberg','cobalt':'Cobalt','synthwave':'Synthwave','mint':'Fresh Mint','copper':'Copper','chalk':'Chalk','bloodmoon':'Blood Moon','violet':'Violet Haze'};
 let hist={},since=0,ticks=0;
 function themes(){
   document.documentElement.dataset.t=S.conf.theme||'graphite';
