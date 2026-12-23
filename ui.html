@@ -177,6 +177,25 @@ button:active,.down{--gel-scale:.965!important}
 #themes .theme-preview i:first-child{height:28px}
 #themes .theme-name{font-size:13px;font-weight:650;letter-spacing:-.01em}
 #themes .theme-check{position:absolute;right:13px;bottom:12px;color:var(--blue);font-weight:750}
+/* Beginner-friendly guidance */
+.guide-card{margin-top:18px;padding:20px}
+.guide-heading{display:flex;justify-content:space-between;align-items:flex-start;gap:14px;margin-bottom:16px}
+.guide-heading h2{font-size:19px;letter-spacing:-.025em;margin:0 0 5px}
+.guide-mark{white-space:nowrap;border:1px solid var(--line);border-radius:99px;padding:5px 10px;color:var(--blue);font-size:11px;font-weight:650}
+.guide-steps{display:grid;gap:9px}
+.guide-step{display:grid;grid-template-columns:30px minmax(0,1fr) auto;align-items:center;gap:12px;padding:12px;border:1px solid var(--line);border-radius:11px;background:var(--surface-2)}
+.guide-number{width:28px;height:28px;border-radius:50%;display:grid;place-items:center;background:var(--surface-hover);color:var(--mute);font-weight:700;font-size:12px}
+.guide-step strong{font-size:13px}.guide-step p{font-size:12px;color:var(--mute);margin-top:2px;line-height:1.45}
+.guide-step.done{border-color:color-mix(in srgb,var(--green) 55%,var(--line))}
+.guide-step.done .guide-number{background:var(--green);color:#102018}
+.guide-step.done strong:after{content:' · готово';color:var(--green);font-size:11px;font-weight:500}
+.guide-extra{margin-top:13px;padding:11px 13px;border:1px solid var(--line);border-radius:10px;color:var(--mute);font-size:12px}
+.guide-extra summary{color:var(--text);cursor:pointer;font-weight:600}
+.guide-extra p{margin-top:9px;line-height:1.55}
+.inline-tip{margin:0 0 14px;padding:12px 14px;border:1px solid color-mix(in srgb,var(--blue) 35%,var(--line));border-radius:10px;background:color-mix(in srgb,var(--blue) 6%,var(--surface));color:var(--mute);font-size:12px;line-height:1.55}
+.inline-tip strong{color:var(--text)}
+.setting-hint{margin:-3px 0 9px 14px;color:var(--mute);font-size:11px;line-height:1.5}
+@media(max-width:740px){.guide-step{grid-template-columns:28px minmax(0,1fr)}.guide-step button{grid-column:2;justify-self:start}.guide-heading{flex-direction:column}.guide-mark{display:none}}
 </style>
 <body>
 <nav aria-label="Основная навигация"><div class="brand"><div class="brand-mark">Z</div><div class="brand-copy"><strong>Zapret Visuals</strong><span>Панель управления</span></div></div><div class="nav-caption">Рабочее пространство</div><div id="pill"></div></nav>
@@ -185,13 +204,25 @@ button:active,.down{--gel-scale:.965!important}
   <div class="hero"><div><p class="eyebrow">Состояние обхода</p><h1 id="status">Отключено</h1><p id="current" class="mute"></p></div><button id="power">Включить</button></div>
   <div class="card"><div class="hero"><span>Скорость всего ПК: <b id="down">0</b> ↓ <span id="up" class="mute"></span></span><span id="uptime" class="mute"></span></div><svg viewBox="0 0 560 90" preserveAspectRatio="none"><path id="area" fill="var(--blue)" opacity=".14"/><path id="graph" fill="none" stroke="var(--blue)" stroke-width="2"/></svg><p id="total" class="mute"></p></div>
   <div id="pings"></div>
+  <div class="card guide-card" id="start-guide">
+    <div class="guide-heading"><div><p class="eyebrow">Быстрый старт</p><h2>Первый запуск — без сложных настроек</h2><p class="mute">Выполните три шага. Остальные параметры можно не трогать.</p></div><span class="guide-mark">3 шага</span></div>
+    <div class="guide-steps">
+      <div class="guide-step" id="guide-step-1"><span class="guide-number">1</span><div><strong>Выберите стратегию</strong><p>Это способ, которым Zapret обрабатывает соединения. Если не знаете, какую выбрать, сначала запустите тест.</p></div><button id="guide-strategy">К стратегиям</button></div>
+      <div class="guide-step" id="guide-step-2"><span class="guide-number">2</span><div><strong>Проверьте варианты</strong><p>Программа по очереди проверит стратегии и покажет, какие сервисы открываются лучше.</p></div><button id="guide-test">Запустить тест</button></div>
+      <div class="guide-step" id="guide-step-3"><span class="guide-number">3</span><div><strong>Включите обход</strong><p>Вернитесь на главную и нажмите большую кнопку «Включить». Для запуска нужны права администратора.</p></div><button id="guide-home">На главную</button></div>
+    </div>
+    <details class="guide-extra"><summary>Что важно знать перед началом?</summary><p>Zapret не является VPN: он не меняет ваш IP-адрес и не шифрует весь интернет-трафик. Результат зависит от провайдера, сети и выбранной стратегии. Если после включения что-то перестало работать, выключите обход и выберите другую стратегию.</p></details>
+  </div>
 </section>
-<section><div class="page-head"><p class="eyebrow">Подключение</p><h1>Стратегии</h1><p>Выберите способ обработки сетевого трафика.</p></div><div id="root-error" class="row bad" hidden></div><div id="strats"></div></section>
+<section><div class="page-head"><p class="eyebrow">Подключение</p><h1>Стратегии</h1><p>Стратегия — это набор правил обработки соединений. Не нужно угадывать: откройте «Тесты стратегий», чтобы сравнить их автоматически.</p></div>
+  <div class="inline-tip"><strong>Не знаете, что выбрать?</strong> Оставьте настройки как есть и сначала проверьте все стратегии. Программа предложит вариант с лучшим результатом.</div><div id="root-error" class="row bad" hidden></div><div id="strats"></div></section>
 <section><div class="page-head"><p class="eyebrow">Диагностика</p><h1>Тесты стратегий</h1><p>Сравните доступность сервисов и время ответа.</p></div>
-  <button id="all">Проверить все стратегии</button> <button id="cancel">Остановить</button>
+  <div class="inline-tip"><strong>Как проходит проверка:</strong> каждая стратегия временно запускается, проверяет доступность Discord и YouTube, затем останавливается. Текущий обход может кратковременно прерываться. Это нормально.</div>
+  <button id="all" title="Последовательно проверить все доступные стратегии">Проверить все стратегии</button> <button id="cancel" title="Остановить проверку после текущего шага">Остановить</button>
   <div id="bar"></div><div id="winner" class="winner" hidden></div><div id="results" class="mute">Во время проверки обход перезапускается. Это займёт несколько минут.</div>
 </section>
 <section><div class="page-head"><p class="eyebrow">Конфигурация сети</p><h1>Сетевые списки</h1><p>Редактирование доменов, IPSet и системного hosts-файла.</p></div>
+  <div class="inline-tip"><strong>Осторожно:</strong> здесь редактируются реальные сетевые файлы. Перед сохранением создаётся резервная копия, но если вы не знаете, что означает запись, лучше её не менять.</div>
   <div class="net-tabs"><button class="active" data-net="list">Пользовательские списки</button><button data-net="ipset">IPSet</button><button data-net="hosts">Hosts</button></div>
   <div class="card net-panel">
     <div class="net-toolbar">
@@ -207,14 +238,15 @@ button:active,.down{--gel-scale:.965!important}
   </div>
   <div class="card net-note"><strong>Резервные копии</strong><p>Перед сохранением создаётся копия исходного файла с расширением <code>.bak</code>. Для IPSet также сохраняется резервная копия, используемая режимами service.bat.</p></div>
 </section>
-<section><div class="page-head"><p class="eyebrow">Конфигурация</p><h1>Настройки</h1><p>Параметры фильтрации, фейков и системных команд.</p></div><p class="group-label">Запуск и поведение</p>
+<section><div class="page-head"><p class="eyebrow">Конфигурация</p><h1>Настройки</h1><p>Параметры фильтрации, фейков и системных команд.</p></div><div class="inline-tip"><strong>Большинство пользователей могут ничего здесь не менять.</strong> Если не знаете назначение параметра, оставьте значение по умолчанию. Изменения сетевых фильтров могут потребовать перезапуска обхода.</div><p class="group-label">Запуск и поведение</p>
   <label class="row">Включать обход при запуске <input type="checkbox" id="auto"></label>
   <label class="row">Отключить анимации <input type="checkbox" id="calm"></label>
-  <p class="group-label">Фильтрация трафика</p><label class="row">Game Filter <select id="gmode"><option value="disabled">Выключен</option><option value="all">TCP и UDP</option><option value="tcp">Только TCP</option><option value="udp">Только UDP</option></select></label>
+  <p class="group-label">Фильтрация трафика</p>
+  <p class="setting-hint">Game Filter ограничивает обработку игрового трафика выбранными протоколами и портами. Если игры работают нормально, не меняйте этот параметр.</p><label class="row">Game Filter <select id="gmode"><option value="disabled">Выключен</option><option value="all">TCP и UDP</option><option value="tcp">Только TCP</option><option value="udp">Только UDP</option></select></label>
   <label class="row">Порты TCP <input id="gtcp"></label>
   <label class="row">Порты UDP <input id="gudp"></label>
   <label class="row">Проверять обновления <input type="checkbox" id="upd"></label>
-  <p class="group-label">UDP-фейки</p><label class="row">Фейк для Discord UDP <select id="DISCORD"></select></label>
+  <p class="setting-hint">UDP-фейки влияют на отдельные UDP-соединения. Меняйте их только если понимаете, для чего это нужно, или следуете конкретной инструкции.</p><p class="group-label">UDP-фейки</p><label class="row">Фейк для Discord UDP <select id="DISCORD"></select></label>
   <label class="row">Фейк для игр UDP <select id="GAME"></select></label>
   <p class="group-label">Команды service.bat</p><div id="menu"></div>
   <div id="term" hidden><pre id="log"></pre><div class="row"><input id="answer" placeholder="Ответ и Enter"><button id="close">Закрыть</button></div></div>
@@ -229,6 +261,7 @@ button:active,.down{--gel-scale:.965!important}
     <p id="tg-link" class="net-note" style="overflow-wrap:anywhere;margin-top:12px"></p>
     <p id="tg-error" class="bad" role="status" style="margin-top:8px"></p>
   </div>
+  <div class="inline-tip">Telegram WS Proxy — отдельная функция. Она не включает Zapret и не нужна для работы Discord или YouTube. Используйте её только если вам нужен именно этот прокси.</div>
   <div class="card net-note"><strong>Подключение Telegram Desktop</strong><p>Запустите прокси, затем нажмите «Открыть в Telegram». Если ссылка не открылась, скопируйте её и откройте в Telegram Desktop. Прокси слушает только локальный адрес 127.0.0.1, порт и Secret можно изменить выше. Для применения новых настроек сначала остановите прокси.</p></div>
 </section>
 <section><div class="page-head"><p class="eyebrow">Оформление</p><h1>Темы</h1><p>Выберите цветовую схему интерфейса.</p></div><div id="themes"></div></section>
@@ -244,6 +277,12 @@ const ICONS=['M3 11l9-8 9 8M5 10v10h14V10','M12 3l9 5-9 5-9-5zM3 13l9 5 9-5','M3
   b.onclick=()=>{$('#pill').style.transform=`translateY(${i*42}px)`;document.querySelectorAll('section').forEach((s,j)=>s.classList.toggle('on',i===j))};
 });
 function paint(){
+  const ready=S.root_ok&&S.admin&&S.strategies.length>0;
+  $('#guide-step-1').classList.toggle('done',!!S.conf.strategy&&ready);
+  $('#guide-step-2').classList.toggle('done',!!window.lastStrategyTest);
+  $('#guide-step-3').classList.toggle('done',!!S.running);
+  const guideText=!S.root_ok?'Не найдены файлы Zapret. Скачайте полный ZIP-архив и распакуйте его заново.':!S.admin?'Нужны права администратора. Закройте программу и подтвердите запрос Windows при запуске.':!S.strategies.length?'Стратегии не найдены. Проверьте комплект файлов программы.':S.running?'Обход включён. Если сервисы не открываются, выключите его и проверьте другие стратегии.':'Выберите стратегию и проверьте её. Затем включите обход.';
+  $('#current').textContent=guideText;
   document.body.classList.toggle('live',S.running);
   document.body.classList.toggle('calm',!!S.conf.calm);
   $('#status').textContent=S.running?'Подключено':'Отключено';
@@ -304,8 +343,13 @@ async function connect(){
   } catch(e) { toast(e.message||String(e)); }
 }
 $('#power').onclick=()=>lock(async()=>{if(S.running){await api.stop();hist={};plot([])}else await connect()});
+$('#guide-test').title='Открыть страницу проверки всех стратегий';
+$('#guide-strategy').title='Открыть список доступных стратегий';
+
 $('#cancel').onclick=()=>stopTest=true;
 function renderTestResults(done){
+  window.lastStrategyTest=true;
+  $('#guide-step-2').classList.add('done');
   $('#results').replaceChildren(...done.map((d,index)=>{
     const wrap=el('div','','test-result'),r=el('div','','row'),main=el('div','','result-main');
     const actions=el('div','','result-actions'),detailsButton=el('button','Подробнее'),choose=el('button','Выбрать');
@@ -520,6 +564,10 @@ function spring(node,target,draw,from){
   requestAnimationFrame(step);
 }
 const navButtons=[...document.querySelectorAll('nav button')],navSections=[...document.querySelectorAll('main section')];
+$('#guide-strategy').onclick=()=>showSection(1);
+$('#guide-test').onclick=()=>showSection(2);
+$('#guide-home').onclick=()=>showSection(0);
+
 function showSection(i){
   navButtons.forEach((b,j)=>b.classList.toggle('active',j===i));
   navSections.forEach((s,j)=>s.classList.toggle('on',j===i));
